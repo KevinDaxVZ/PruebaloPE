@@ -1,5 +1,6 @@
 # Producción en un solo servidor:  cd infra && cp .env.example .env && docker compose up -d --build
 # Desarrollo (solo servicios de apoyo): docker compose --profile dev up -d postgres redis minio mailpit
+# Backups: infra/backup.sh (cron diario). Primera instalación del servidor: infra/setup-server.sh
 name: tienda
 
 services:
@@ -42,6 +43,13 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       SMTP_TLS: ${SMTP_TLS}
       MAIL_FROM: ${MAIL_FROM}
+      REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-true}
+      SEED_DIR: /seed
+    volumes:
+      - media:/app/media         # fotos de productos (públicas)
+      - private:/app/private     # rostros del avatar: dato biométrico, nunca se sirven como estáticos
+      - cache:/app/cache         # modelos de rembg (~180 MB, se bajan una vez)
+      - ../assets/seed/products:/seed:ro  # fotos del catálogo demo (seed-demo)
     depends_on:
       postgres: { condition: service_healthy }
 
@@ -59,13 +67,16 @@ services:
       interval: 5s
       retries: 10
 
+  # Redis y MinIO aún no los usa la API: solo con --profile dev, para no gastar RAM en el servidor
   redis:
     image: redis:8-alpine
+    profiles: [dev]
     restart: unless-stopped
     ports: ["127.0.0.1:6379:6379"]
 
   minio:
     image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    profiles: [dev]
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -83,4 +94,7 @@ services:
 volumes:
   caddy_data:
   pg_data:
+  media:
+  private:
+  cache:
   minio_data:

@@ -20,3 +20,6 @@ apps/web/public/mediapipe/
 # datos de ejecución (fotos subidas, rostros = dato biométrico): nunca al repo
 apps/api/media/
 apps/api/private/
+
+# backups locales del servidor (cifrados, igual no van al repo)
+infra/backups/

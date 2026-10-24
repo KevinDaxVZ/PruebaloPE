@@ -7,6 +7,7 @@ Es idempotente: si un producto o socio ya existe, lo salta.
 import colorsys
 import hashlib
 import json
+import os
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -29,8 +30,9 @@ from app.models import (
     User,
 )
 
-ROOT = Path(__file__).resolve().parents[3]
-SEED = ROOT / "assets" / "seed" / "products"
+# En Docker solo está apps/api: las fotos se montan aparte y se indican con SEED_DIR
+SEED = (Path(os.environ["SEED_DIR"]) if "SEED_DIR" in os.environ
+        else Path(__file__).resolve().parents[3] / "assets" / "seed" / "products")
 DEMO_PASSWORD = "Socio12345"
 
 # Socio simulado: una dueña de tienda de ropa con todo el catálogo de prueba

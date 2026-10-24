@@ -1,3 +1,4 @@
+from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -53,6 +54,14 @@ def _discount(price: Decimal, compare_at: Decimal | None) -> int | None:
     return round((1 - price / compare_at) * 100)
 
 
+class CardSize(BaseModel):
+    """Una talla de la tarjeta: stock de todos los colores y medidas (para "Tu talla" según el avatar)."""
+
+    size: str
+    stock: int
+    measurements: dict
+
+
 class ProductCard(BaseModel):
     id: int
     slug: str
@@ -60,9 +69,12 @@ class ProductCard(BaseModel):
     price: Decimal
     compare_at_price: Decimal | None
     brand: str
+    brand_slug: str
     image: ImageOut | None
     hover_image: ImageOut | None
     colors: list[str]  # hex
+    template: GarmentTemplate | None = None  # None: no se puede probar en el avatar
+    sizes: list[CardSize] = []
 
     @computed_field
     @property
@@ -120,3 +132,16 @@ class ProductPage(BaseModel):
     brands: list[Facet]
     price_min: Decimal | None
     price_max: Decimal | None
+
+
+class StoreOut(BaseModel):
+    business_name: str
+    slug: str
+    product_count: int
+    since: datetime
+
+
+class Recommendations(BaseModel):
+    complements: list[ProductCard]  # otros tipos de prenda que combinan
+    similar: list[ProductCard]  # misma categoría, precio parecido
+    store: list[ProductCard]  # más de la misma tienda

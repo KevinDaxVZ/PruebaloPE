@@ -34,6 +34,16 @@ async def get_current_user(
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
+async def get_optional_user(db: DB, access_token: Annotated[str | None, Cookie()] = None) -> User | None:
+    try:
+        return await get_current_user(db, access_token)
+    except HTTPException:
+        return None
+
+
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
+
+
 def require_roles(*roles: Role) -> Callable:
     async def checker(user: CurrentUser) -> User:
         if user.role not in roles:

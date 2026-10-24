@@ -1,3 +1,4 @@
+import html
 import logging
 import re
 from collections import deque
@@ -130,4 +131,18 @@ async def send_package_shipped(to: str, name: str, order, package) -> None:
                 "Seguir mi pedido", url),
         f"Hola {name}, tu pedido {order.code} va en camino por {carrier}"
         + (f" (código {package.tracking_code})" if package.tracking_code else "") + f". Síguelo aquí: {url}",
+    )
+
+
+async def send_back_in_stock(to: str, product_name: str, slug: str, size: str, color: str) -> None:
+    url = f"{get_settings().frontend_url}/p/{slug}"
+    name = html.escape(product_name)
+    await send_email(
+        to,
+        f"Volvió tu talla: {product_name} talla {size}",
+        _layout("¡Volvió tu talla!",
+                f"<b>{name}</b> en talla <b>{html.escape(size)}</b> ({html.escape(color)}) ya está disponible otra "
+                "vez. Suelen ser pocas unidades. Te escribimos solo esta vez: ya borramos tu correo de la lista.",
+                "Ver la prenda", url),
+        f"Volvió {product_name} en talla {size} ({color}). Mírala aquí: {url}",
     )

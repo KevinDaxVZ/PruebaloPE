@@ -15,6 +15,7 @@ from app.models.order import (
 )
 from app.models.partner import Partner, PartnerStatus
 from app.models.product import ImageView, Product, ProductImage, ProductStatus, ProductVariant
+from app.models.stock_alert import StockAlert
 from app.models.user import Role, TokenPurpose, User, UserToken
 
 __all__ = [
@@ -41,6 +42,7 @@ __all__ = [
     "ProductVariant",
     "Role",
     "ShippingZone",
+    "StockAlert",
     "TokenPurpose",
     "User",
     "UserToken",

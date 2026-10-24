@@ -1,4 +1,5 @@
 import math
+from collections import defaultdict
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -8,7 +9,16 @@ from sqlalchemy.orm import selectinload
 
 from app.api.deps import DB
 from app.models import Category, Partner, PartnerStatus, Product, ProductStatus, ProductVariant
-from app.schemas.catalog import CategoryRef, Facet, ProductCard, ProductDetail, ProductPage
+from app.schemas.catalog import (
+    CardSize,
+    CategoryRef,
+    Facet,
+    ProductCard,
+    ProductDetail,
+    ProductPage,
+    Recommendations,
+    StoreOut,
+)
 
 router = APIRouter(tags=["catalog"])
 
@@ -25,14 +35,27 @@ def _visible() -> list:
     return [Product.status == ProductStatus.approved, Partner.status == PartnerStatus.active]
 
 
+# Lo que necesita una tarjeta de producto
+CARD_LOAD = (selectinload(Product.images), selectinload(Product.variants), selectinload(Product.partner),
+             selectinload(Product.category))
+
+
 def to_card(p: Product) -> ProductCard:
     colors = list(dict.fromkeys(v.color_hex for v in p.variants))
+    sizes: dict[str, CardSize] = {}
+    for v in p.variants:
+        if v.size in sizes:
+            sizes[v.size].stock += v.stock
+        else:
+            sizes[v.size] = CardSize(size=v.size, stock=v.stock, measurements=v.measurements or {})
     return ProductCard(
         id=p.id, slug=p.slug, name=p.name, price=p.price, compare_at_price=p.compare_at_price,
-        brand=p.partner.business_name,
+        brand=p.partner.business_name, brand_slug=p.partner.slug,
         image=p.images[0] if p.images else None,
         hover_image=p.images[1] if len(p.images) > 1 else None,
         colors=colors,
+        template=p.category.garment_template if p.category else None,
+        sizes=sorted(sizes.values(), key=lambda x: _size_key(x.size)),
     )
 
 
@@ -117,7 +140,7 @@ async def list_products(
     }[sort]
     rows = await db.scalars(
         select(Product).where(Product.id.in_(filtered)).join(Product.partner)
-        .options(selectinload(Product.images), selectinload(Product.variants), selectinload(Product.partner))
+        .options(*CARD_LOAD)
         .order_by(*order).offset((page - 1) * per_page).limit(per_page)
     )
 
@@ -150,3 +173,89 @@ async def product_detail(slug: str, db: DB):
     detail.breadcrumb = breadcrumb
     detail.variants.sort(key=lambda v: (v.color_name, _size_key(v.size)))
     return detail
+
+
+@router.get("/partners/{slug}", response_model=StoreOut)
+async def store_page(slug: str, db: DB):
+    """Datos públicos de una tienda socia (nunca RUC, comisión ni cuenta bancaria)."""
+    partner = await db.scalar(select(Partner).where(Partner.slug == slug, Partner.status == PartnerStatus.active))
+    if not partner:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Tienda no encontrada")
+    count = await db.scalar(
+        select(func.count(Product.id)).join(Product.partner).where(Product.partner_id == partner.id, *_visible())
+    )
+    return StoreOut(business_name=partner.business_name, slug=partner.slug, product_count=count or 0,
+                    since=partner.created_at)
+
+
+# Lugar del cuerpo de cada plantilla (igual que SLOT en apps/web/src/lib/avatar/fit.ts)
+SLOT = {"tshirt": "top", "shirt": "top", "jacket": "outer", "dress": "dress", "pants": "bottom",
+        "shorts": "bottom", "skirt": "bottom", "shoes": "shoes", "cap": "cap"}
+
+
+def _conflicts(a: str, b: str) -> bool:
+    """Como en el probador: mismo lugar, o vestido contra polo/pantalón."""
+    return a == b or {a, b} in ({"dress", "top"}, {"dress", "bottom"})
+
+
+def _interleave(products, limit: int) -> list[Product]:
+    """Un poco de cada tipo de prenda (si no, una fila sale llena de polos)."""
+    by_kind: dict[str, list[Product]] = defaultdict(list)
+    for p in products:
+        by_kind[p.category.garment_template if p.category else ""].append(p)
+    out: list[Product] = []
+    while len(out) < limit and any(by_kind.values()):
+        for kind in list(by_kind):
+            if by_kind[kind] and len(out) < limit:
+                out.append(by_kind[kind].pop(0))
+    return out
+
+
+@router.get("/recommendations", response_model=Recommendations)
+async def recommendations(
+    db: DB,
+    slugs: Annotated[list[str], Query()] = [],  # noqa: B006
+    limit: Annotated[int, Query(ge=1, le=24)] = 8,
+):
+    """Para la ficha (una prenda) o el probador (lo que lleva puesto): qué combina, qué se parece y qué más
+    vende la misma tienda. La primera prenda manda para "similares" y "tienda"."""
+    slugs = slugs[:12]
+    given = list(await db.scalars(
+        select(Product).join(Product.partner).where(Product.slug.in_(slugs), *_visible())
+        .options(selectinload(Product.category))
+    ))
+    if not given:
+        return Recommendations(complements=[], similar=[], store=[])
+    given.sort(key=lambda p: slugs.index(p.slug))
+    first = given[0]
+    cats = {c.id: c for c in await db.scalars(select(Category).where(Category.is_active.is_(True)))}
+
+    def root(c: Category) -> Category:
+        while c.parent_id in cats:
+            c = cats[c.parent_id]
+        return c
+
+    def others(*where) -> Select:
+        return (select(Product).join(Product.partner)
+                .where(*_visible(), Product.id.not_in([p.id for p in given]), *where).options(*CARD_LOAD))
+
+    # Complementos: otras prendas de la misma sección (Mujer, Hombre…) + calzado y accesorios, sin chocar
+    taken = {SLOT[p.category.garment_template] for p in given if p.category.garment_template}
+    roots = {root(p.category).id for p in given if p.category} | {
+        c.id for c in cats.values() if c.parent_id is None and c.slug in ("calzado", "accesorios")}
+    leaves = [c.id for c in cats.values() if c.garment_template and root(c).id in roots
+              and not any(_conflicts(SLOT[c.garment_template], t) for t in taken)]
+    complements: list[Product] = []
+    if leaves:
+        complements = _interleave(await db.scalars(others(Product.category_id.in_(leaves)).order_by(
+            (func.coalesce(Product.compare_at_price, Product.price) - Product.price).desc(),
+            Product.created_at.desc(), Product.id).limit(limit * 6)), limit)
+    similar = list(await db.scalars(others(Product.category_id == first.category_id)
+                                    .order_by(func.abs(Product.price - first.price), Product.id).limit(limit)))
+    # De la tienda, lo que no salió arriba (si no, con una sola socia se repite todo)
+    shown = [p.id for p in complements + similar]
+    store = _interleave(await db.scalars(others(Product.partner_id == first.partner_id, Product.id.not_in(shown))
+                                         .order_by(Product.created_at.desc(), Product.id.desc()).limit(limit * 6)),
+                        limit)
+    return Recommendations(complements=[to_card(p) for p in complements], similar=[to_card(p) for p in similar],
+                           store=[to_card(p) for p in store])

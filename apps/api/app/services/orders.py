@@ -12,6 +12,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
 from app.models import Order, OrderEvent, OrderStatus, Package, PackageStatus, ProductVariant, ShippingZone
+from app.services import stock_alerts
 
 log = logging.getLogger("tienda.orders")
 
@@ -86,6 +87,7 @@ async def expire_stale(db: AsyncSession) -> None:
         order.status = OrderStatus.expired
     if rows:
         await db.commit()
+        await stock_alerts.notify_restocked(db)
 
 
 async def apply_payment(db: AsyncSession, order: Order, payment: dict) -> bool:

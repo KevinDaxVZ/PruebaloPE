@@ -5,6 +5,7 @@ uv run python -m app.cli seed-categories
 uv run python -m app.cli seed-demo        # socio de prueba + catálogo con assets/seed/products
 uv run python -m app.cli process-cutouts [--redo] # recorta la prenda de las fotos (probador)
 uv run python -m app.cli purge-events [13] # borra la analítica propia de más de N meses (cron mensual)
+uv run python -m app.cli stock-alerts     # avisa "volvió tu talla" a quien lo pidió (cron / tras reponer)
 """
 
 import asyncio
@@ -122,6 +123,13 @@ async def purge_events(months: int) -> None:
     print(f"Eventos borrados: {result.rowcount}")
 
 
+async def stock_alerts() -> None:
+    from app.services.stock_alerts import notify_restocked
+
+    async with SessionLocal() as db:
+        print(f"Avisos enviados: {await notify_restocked(db)}")
+
+
 if __name__ == "__main__":
     match sys.argv[1:]:
         case ["create-admin", email, name]:
@@ -136,5 +144,7 @@ if __name__ == "__main__":
             asyncio.run(process_cutouts("--redo" in rest))
         case ["purge-events", *rest]:
             asyncio.run(purge_events(int(rest[0]) if rest else 13))
+        case ["stock-alerts"]:
+            asyncio.run(stock_alerts())
         case _:
             sys.exit(__doc__)

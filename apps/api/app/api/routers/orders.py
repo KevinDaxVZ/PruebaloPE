@@ -39,7 +39,7 @@ from app.schemas.order import (
 )
 from app.services import email as mail
 from app.services import orders as svc
-from app.services import payments
+from app.services import payments, stock_alerts
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 payments_router = APIRouter(prefix="/payments", tags=["orders"])
@@ -175,6 +175,7 @@ async def create_order(data: OrderCreate, user: CurrentUser, db: DB):
             await svc.change_stock(db, order, +1)
             order.status = OrderStatus.cancelled
             await db.commit()
+            await stock_alerts.notify_restocked(db)
             raise HTTPException(status.HTTP_502_BAD_GATEWAY,
                                 "No pudimos conectar con Mercado Pago. Intenta de nuevo en un momento.") from None
     else:  # desarrollo sin credenciales: la página de resultado ofrece simular el pago

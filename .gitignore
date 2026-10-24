@@ -1,0 +1,22 @@
+# secretos
+.env
+.env.local
+
+# dependencias y builds
+node_modules/
+.next/
+*.tsbuildinfo
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# herramientas
+.playwright-mcp/
+
+# runtime de MediaPipe (se copia en predev/prebuild)
+apps/web/public/mediapipe/
+
+# datos de ejecución (fotos subidas, rostros = dato biométrico): nunca al repo
+apps/api/media/
+apps/api/private/

@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #fafafb;
+  --surface: #ffffff;
+  --ink: #1d2235;
+  --muted: #646a7c;
+  --line: #e4e6ec;
+  --fucsia: #d6246e;
+  --fucsia-dark: #ad1858;
+  --azafran: #f2b705;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-fucsia: var(--fucsia);
+  --color-fucsia-dark: var(--fucsia-dark);
+  --color-azafran: var(--azafran);
+  --font-sans: var(--font-figtree);
+  --font-display: var(--font-bricolage);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--fucsia);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

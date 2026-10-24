@@ -1,0 +1,77 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { TrackView } from "@/components/analytics/analytics";
+import { getProduct } from "@/lib/catalog";
+import { formatPrice } from "@/lib/format";
+import { BuyBox } from "./buy-box";
+import { Gallery } from "./gallery";
+
+export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Promise<Metadata> {
+  const product = await getProduct((await params).slug).catch(() => null);
+  if (!product) return { title: "Producto" };
+  return {
+    title: product.name,
+    description: product.description,
+    openGraph: { images: product.images[0] ? [product.images[0].url] : [] },
+  };
+}
+
+async function Product({ params }: PageProps<"/p/[slug]">) {
+  const product = await getProduct((await params).slug);
+  if (!product) notFound();
+  const credits = product.images.filter((i) => i.credit_author && !i.credit_license?.startsWith("Pixabay"));
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8">
+      <TrackView name="product_view" product={product.slug} />
+      <nav aria-label="Ruta" className="text-sm text-muted">
+        <Link href="/" className="hover:underline">Inicio</Link>
+        {product.breadcrumb.map((c) => (
+          <span key={c.slug}> / <Link href={`/c/${c.slug}`} className="hover:underline">{c.name}</Link></span>
+        ))}
+      </nav>
+      <div className="mt-6 grid gap-10 lg:grid-cols-[1.15fr_1fr]">
+        <Gallery images={product.images} />
+        <div>
+          <p className="text-sm font-semibold text-muted">{product.partner.business_name}</p>
+          <h1 className="mt-1 font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{product.name}</h1>
+          <p className="mt-4 flex flex-wrap items-baseline gap-3">
+            <span className="text-3xl font-bold">{formatPrice(product.price)}</span>
+            {product.compare_at_price && (
+              <>
+                <span className="text-lg text-muted line-through">{formatPrice(product.compare_at_price)}</span>
+                <span className="rounded-md bg-fucsia px-2 py-1 text-sm font-bold text-white">-{product.discount_pct}%</span>
+              </>
+            )}
+          </p>
+          <div className="mt-8">
+            <BuyBox slug={product.slug} variants={product.variants} template={product.category.garment_template ?? null} />
+          </div>
+          <section className="mt-8 border-t border-line pt-6">
+            <h2 className="font-bold">Descripción</h2>
+            <p className="mt-2 text-muted">{product.description}</p>
+            {product.material && <p className="mt-3 text-sm"><span className="font-semibold">Material:</span> {product.material}</p>}
+          </section>
+          {credits.length > 0 && (
+            <p className="mt-6 text-xs text-muted">
+              Foto:{" "}
+              {credits.map((c, n) => (
+                <span key={c.url}>{n > 0 && "; "}<a href={c.credit_url ?? "#"} className="underline" rel="nofollow noopener" target="_blank">{c.credit_author}</a>, {c.credit_license}</span>
+              ))}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Page(props: PageProps<"/p/[slug]">) {
+  return (
+    <Suspense fallback={<div className="mx-auto h-[70vh] max-w-7xl animate-pulse px-4 py-8"><div className="h-full rounded-3xl bg-line/50" /></div>}>
+      <Product {...props} />
+    </Suspense>
+  );
+}

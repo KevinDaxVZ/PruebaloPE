@@ -1,0 +1,69 @@
+# Board
+
+## Estado (2026-10-22)
+- [x] Fase 1: base, auth, roles, home, panel admin de socios
+- [~] Fase 2: catálogo. HECHO: modelos, API /products (filtros+facetas), páginas /c, /p, /buscar, home con rails, seed demo. FALTA: panel del socio para subir prendas, aprobación del admin, subida de imágenes
+- [ ] Fase 3: carrito, checkout, Mercado Pago, pedidos por socio, comisiones
+- [ ] Fase 4: paneles admin/socio completos, liquidaciones
+- [x] Fase 5 (v1): maniquí 3D procedural con medidas reales, prendas generadas por talla con textura de la foto, rostro con MediaPipe en el navegador, calce y talla recomendada. Pendiente v2: cuerpo realista (MakeHuman)
+- [ ] Fase 6: newsletter, wishlist, reseñas, SEO
+- [ ] Fase 7: deploy VPS
+- [ ] Fase 8: try-on IA realista
+
+## Convenciones
+- API bajo /api (Next rewrites en dev, Caddy en prod). Auth por cookies httpOnly (access 15 min + refresh rotativo).
+- Next.js 16 con cacheComponents: leer node_modules/next/dist/docs antes de usar APIs nuevas.
+- Textos de la UI en español peruano, sentence case.
+
+## Fotos de prueba (assets/seed/products)
+- 85 fotos en 9 categorías, curadas a mano. `manifest.json` = autor, licencia, fuente de cada una.
+- 61 de Pixabay (`scripts/fetch_pixabay.py`, key en `.env` → PIXABAY_KEY) + 24 de Wikimedia Commons (`scripts/fetch_seed_images.py`; CC BY/BY-SA exigen mostrar crédito).
+- Útiles para el probador (vista de espalda): casacas px3740363, casacas-19/20, polos px2557448, px2411736.
+
+## Datos de prueba
+- Un solo socio por ahora (el cliente empezará con una dueña de tienda): Tienda Demo <socia@tiendademo.pe> / Socio12345
+- `uv run python -m app.cli seed-demo` crea el socio + 84 productos desde assets/seed/products (idempotente)
+- Imágenes en apps/api/media/products (WebP), servidas en /api/media/…
+
+## Probador (apps/web/src/lib/avatar, components/avatar, app/probador)
+- body.ts: medidas + estimación por altura/peso/contextura. fit.ts: calce y talla recomendada por tipo de prenda.
+- Cuerpo realista: malla MakeHuman hm08 (CC0) en public/models/human (human.bin/json + texturas), generada con
+  `python3 scripts/build_avatar_assets.py <cache>` (descarga sola lo que falte). human.ts mezcla targets de sexo/etnia/peso
+  y ajusta busto, cintura, cadera, hombros y entrepierna con los targets de medida (secante, ±0,3 cm); luego baja los brazos.
+- geometry.ts: prendas como tubos por secciones exactas del cuerpo (corte de triángulos + envolvente convexa), agrandadas
+  al contorno de la talla. Capas: lo de encima envuelve perneras y contornos de lo de abajo.
+- skin.ts: detalle de piel normalizado × tono; la foto del rostro (recorte con ojos fijos, FACE_CROP) se pinta por
+  triángulos en la UV de la cara. Cabello/cejas/pestañas/ojos son proxies MakeHuman ajustados a la malla.
+- textures.ts: tela desde la foto del producto (frente/espalda + parche de tela), rostro con MediaPipe (wasm y modelo servidos desde /public).
+- Rostro = dato biométrico: se procesa en el navegador; solo se guarda con consentimiento (API /avatar/me/face, carpeta private/, no pública).
+- Sin sesión: avatar y outfit en localStorage. Con sesión: /avatar/me.
+
+## Analítica (Ley 29733)
+- Aviso de cookies (components/analytics/consent-banner.tsx): cookie `vestidor_consent` = all | essential; se reabre desde el pie.
+- Eventos propios: lib/analytics.ts → POST /api/events en lote (sendBeacon). Sin consentimiento: sin visitor/session/user.
+  Eventos: page_view, product_view, search, tryon_open, tryon_add (+ signup, login; add_to_cart/purchase cuando exista el carrito).
+- GA4 y Clarity solo con consentimiento: NEXT_PUBLIC_GA_ID / NEXT_PUBLIC_CLARITY_ID (build args). Search Console: GOOGLE_SITE_VERIFICATION.
+- Panel: /admin/analitica (GET /admin/analytics?days=). Retención: `python -m app.cli purge-events` (13 meses, cron mensual).
+
+## Recortes de prendas y calce (oct 2026)
+- `uv run python -m app.cli process-cutouts [--redo]`: rembg (isnet-general-use + u2net_cloth_seg, ~4 s/foto) → media/products/cutouts,
+  `ProductImage.cutout_url`. Con persona (piel 4–60 %): solo la clase de la prenda; prenda sola/calzado/gorra: sin fondo. El probador usa el recorte.
+- fit.ts: holgura de pecho 10 ± 8 (slim ~9, regular ~16), largo desde el HPS (`hpsHeight`, DRAPE 3 cm), etiqueta "bien de ancho, pero largo".
+- Body.belly (abdomen) en web, API y BD; human.ts lo ajusta con stomach-pregnant. Polos comparan su cintura con el abdomen.
+
+## 2026-10-23 — Textura de prendas en el probador (tela, no foto)
+- Ya no se pega la foto entera sobre el 3D (se deformaba: modelo, pliegues, prendas dobladas). `garmentTexture` (web/lib/avatar/textures.ts) toma una muestra de tela representativa del recorte (sin fondo ni piel), le quita la luz de la foto y la hace repetible sin costuras.
+- Lisas (por defecto): color típico de la muestra + grano del tejido. Estampadas (nombre con multicolor/estampado/cuadros/rayas/floral…): se conserva el dibujo. Regla en `PATTERNED` (avatar-scene.tsx); el panel de socia podría tener un campo "estampado" más adelante.
+- UV de `loft` en metros (desde el centro del frente): tela a escala real en tronco, mangas y piernas; escala de la muestra = fracción del largo de la prenda en la foto.
+- Capas: `draped()` evita el escalón de una casaca sobre falda con vuelo; faldas/vestidos pasan de ceñido a suelto en ±4 cm alrededor de la cadera.
+
+## 2026-10-23 — Perfiles de avatar + fix "Ampliar"
+- API: `/avatar/me` → `/avatars` (GET lista, POST crea —máx. 6—, PUT/DELETE `/{id}`, `/{id}/face`). `Avatar.name` (default "Yo"), sin unique en user_id (migración 0548707a56a3). Perfil ajeno = 404; borrar perfil borra su rostro.
+- Web: `lib/avatar/store.ts` maneja perfiles (cuenta o localStorage `vestidor.avatars`, activo en `vestidor.avatar.active`, rostro local por perfil). Migra el avatar único antiguo a "Yo".
+- Probador: barra "Perfiles" (cambiar, nuevo, renombrar, eliminar); al cambiar se guarda el perfil actual. Ficha de producto: "Talla recomendada para [perfil]".
+- Fix: tras "Ampliar" la grilla quedaba con el ancho del canvas → `minmax(0,…)` + `min-w-0`.
+
+## 2026-10-23 — Diseño de prendas en el probador 3D
+- Zapatilla: `shoeGeometry` ahora es una horma paramétrica (puntera redonda, cuello al tobillo, suela 2,6 cm que sobresale con banda oscura, cordonera, cordones, talonera). Capellada con el color de la variante (salvo estampadas).
+- Detalles por tipo de prenda: `lib/avatar/details.ts` dibuja en una capa transparente (UV en metros) cuellos, botoneras, cierres, solapas, bolsillos, canesú, pretinas con pasadores, bragueta, bolsillos traseros, pliegues, puños y pespuntes (mostaza en denim). Se elige por tipo y nombre (camisa, chompa, denim, blazer, plisada/tableada…).
+- Fix: `draped()` solo hasta 12 cm sobre la cintura (antes hacía embudo en el cuello de casacas sobre polos); la prenda de arriba se abre desde media altura cintura-pecho (sin escalón sobre faldas con vuelo).

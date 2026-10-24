@@ -1,0 +1,2 @@
+Malla base, targets, pesos, cabello, cejas, pestañas, ojos y pieles: MakeHuman
+(https://www.makehumancommunity.org), publicados como CC0 1.0 Universal.

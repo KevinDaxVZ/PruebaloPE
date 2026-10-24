@@ -15,11 +15,13 @@ function pageHref(params: ListParams, page: number) {
   return s ? `?${s}` : "?";
 }
 
-export async function Listing({ params, title }: { params: ListParams; title?: string }) {
+export async function Listing({ params, title, heading = "h1" }: { params: ListParams; title?: string; heading?: "h1" | "h2" }) {
+  const Heading = heading;
   const data = await getProducts(params);
   if (!data) notFound();
   const query = { ...params };
   delete query.category;
+  delete query.store; // va en la ruta (/tienda/slug)
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
@@ -29,7 +31,9 @@ export async function Listing({ params, title }: { params: ListParams; title?: s
         </nav>
       )}
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-4xl font-extrabold tracking-tight">{title ?? data.category?.name ?? "Productos"}</h1>
+        <Heading className={`font-display font-extrabold tracking-tight ${heading === "h1" ? "text-4xl" : "text-2xl"}`}>
+          {title ?? data.category?.name ?? "Productos"}
+        </Heading>
         <p className="text-sm text-muted">{data.total} {data.total === 1 ? "producto" : "productos"}</p>
       </div>
 

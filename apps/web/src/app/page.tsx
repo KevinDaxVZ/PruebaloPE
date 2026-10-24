@@ -1,29 +1,15 @@
 import Link from "next/link";
 import { Camera, Ruler, Shirt } from "lucide-react";
 import { AvatarPreview } from "@/components/avatar-preview";
-import { ProductCard } from "@/components/catalog/product-card";
-import { getCategories, getProducts, type ProductCardData } from "@/lib/catalog";
+import { Rail } from "@/components/catalog/rail";
+import { RecentViews } from "@/components/catalog/recent-views";
+import { getCategories, getProducts } from "@/lib/catalog";
 
 const STEPS = [
   { icon: Ruler, title: "Crea tu avatar", text: "Indica tu altura, peso y medidas, o elige tu contextura." },
   { icon: Camera, title: "Sube una foto", text: "Tu avatar toma tu rostro. La foto es privada y la puedes borrar cuando quieras." },
   { icon: Shirt, title: "Pruébate la ropa", text: "Míralo de frente, de perfil y de espalda, con la talla que elijas." },
 ];
-
-function Rail({ title, href, products }: { title: string; href: string; products: ProductCardData[] }) {
-  if (products.length === 0) return null;
-  return (
-    <section aria-label={title} className="mx-auto max-w-7xl px-4 py-10">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-display text-3xl font-bold">{title}</h2>
-        <Link href={href} className="text-sm font-semibold text-fucsia hover:underline">Ver todo</Link>
-      </div>
-      <ul className="mt-6 grid auto-cols-[46%] grid-flow-col gap-4 overflow-x-auto pb-2 [scrollbar-width:thin] sm:auto-cols-[30%] lg:auto-cols-[calc((100%-4rem)/5)]">
-        {products.map((p) => <li key={p.id}><ProductCard product={p} /></li>)}
-      </ul>
-    </section>
-  );
-}
 
 export default async function Home() {
   const [categories, latest, deals] = await Promise.all([
@@ -87,6 +73,7 @@ export default async function Home() {
       <Rail title="Novedades" href="/buscar?sort=new" products={latest?.items ?? []} />
       <Rail title="Ofertas" href="/buscar?sort=discount"
         products={(deals?.items ?? []).filter((p) => p.discount_pct)} />
+      <RecentViews />
 
       <section aria-labelledby="como" className="mx-auto max-w-7xl px-4 py-10">
         <h2 id="como" className="font-display text-3xl font-bold">Cómo funciona el probador</h2>

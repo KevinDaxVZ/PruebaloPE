@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { CircleUserRound, ShoppingBag } from "lucide-react";
+import { Hanger } from "@/components/icons/hanger";
 import { cartCount, useCart } from "@/lib/cart";
+import { useCloset } from "@/lib/closet";
 import { useSession } from "./auth/session-provider";
 
 export function UserMenu() {
   const { user, loading } = useSession();
   const count = cartCount(useCart());
+  const closet = useCloset().length;
 
   return (
     <div className="flex items-center gap-1 sm:gap-3">
@@ -31,6 +34,19 @@ export function UserMenu() {
             </>
           )}
         </span>
+      </Link>
+      <Link
+        href="/probador"
+        aria-label={closet ? `Mi probador, ${closet} ${closet === 1 ? "prenda" : "prendas"} para probarte` : "Mi probador"}
+        title="Mi probador"
+        className="relative rounded-full p-2 hover:bg-white/10"
+      >
+        <Hanger size={26} />
+        {closet > 0 && (
+          <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-white px-1 text-[11px] font-bold leading-5 text-ink">
+            {closet}
+          </span>
+        )}
       </Link>
       <Link
         href="/carrito"

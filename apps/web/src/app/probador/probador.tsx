@@ -5,13 +5,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Camera, Check, Loader2, Maximize2, Minimize2, Pencil, Plus, Shirt, ShoppingBag, Trash2, Upload, User } from "lucide-react";
+import { Camera, Check, Loader2, Maximize2, Minimize2, Pencil, Plus, Share2, Shirt, ShoppingBag, Trash2, Upload, User, X } from "lucide-react";
 import { useSession } from "@/components/auth/session-provider";
 import { Notice } from "@/components/auth/form-ui";
 import type { SceneGarment, View } from "@/components/avatar/avatar-scene";
+import { StockAlert } from "@/components/catalog/stock-alert";
+import { Hanger } from "@/components/icons/hanger";
 import { track } from "@/lib/analytics";
 import { api, ApiError } from "@/lib/api";
 import { addToCart, getCart, removeFromCart, useCart, type CartItem } from "@/lib/cart";
+import { addToCloset, removeFromCloset, useCloset, type ClosetItem } from "@/lib/closet";
+import { SITE } from "@/lib/site";
 import {
   DEFAULT_HEIGHT, defaultBody, estimateBody, HAIR_COLORS, MEASURE_LIMITS, SKIN_TONES, withHeight,
   type Body, type Build, type HairStyle, type Sex,
@@ -23,7 +27,7 @@ import {
 } from "@/lib/avatar/store";
 import { extractFace, FaceError } from "@/lib/avatar/textures";
 import { formatPrice } from "@/lib/format";
-import type { ProductCardData, ProductDetail, ProductPage } from "@/lib/catalog";
+import type { ProductCardData, ProductDetail, ProductPage, Recommendations } from "@/lib/catalog";
 
 const AvatarScene = dynamic(() => import("@/components/avatar/avatar-scene"), {
   ssr: false,
@@ -46,6 +50,17 @@ function pickSize(body: Body, kind: GarmentKind, variants: ProductDetail["varian
   return recommendSize(body, kind, available.length ? available : variants);
 }
 
+const closetItemOf = (p: ProductDetail): ClosetItem =>
+  ({ slug: p.slug, name: p.name, image: p.images[0]?.url ?? null, template: p.category.garment_template ?? null });
+
+/** Outfit compartido: `?outfit=slug:talla,slug:talla` (solo prendas y tallas, nada del cuerpo ni del rostro). */
+function parseOutfit(raw: string): OutfitItem[] {
+  return raw.split(",").slice(0, 8).map((part) => {
+    const [slug, size] = part.split(":");
+    return { slug: slug.trim(), size: size?.trim() || null };
+  }).filter((i) => /^[a-z0-9-]{1,200}$/.test(i.slug));
+}
+
 /** Otras tallas de la misma prenda que ya están en la bolsa. */
 const otherSizesInBag = (w: Worn, cart: CartItem[], variantId: number) =>
   cart.filter((x) => x.slug === w.product.slug && x.variantId !== variantId);
@@ -62,7 +77,8 @@ function addWornToCart(w: Worn, replace = false): boolean {
   const others = replace ? otherSizesInBag(w, cart, v.id) : [];
   others.forEach((x) => removeFromCart(x.variantId));
   addToCart({ variantId: v.id, slug: w.product.slug, name: w.product.name, brand: w.product.partner.business_name,
-    size: v.size, color: v.color_name, price: w.product.price, image: w.product.images[0]?.url ?? null, stock: v.stock },
+    size: v.size, color: v.color_name, price: w.product.price, image: w.product.images[0]?.url ?? null, stock: v.stock,
+    store: w.product.partner.slug },
   Math.max(1, ...others.map((x) => x.quantity)));
   return true;
 }
@@ -246,7 +262,7 @@ export function Probador() {
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [faceBusy, setFaceBusy] = useState(false);
-  const [suggestions, setSuggestions] = useState<ProductCardData[]>([]);
+  const [recs, setRecs] = useState<Recommendations | null>(null);
   const [expanded, setExpanded] = useState(false);
 
   // Vista ampliada: pantalla completa, se cierra con Esc y bloquea el scroll de la página
@@ -282,10 +298,10 @@ export function Probador() {
       setFaceSaved(!!savedFace);
       let items = getOutfit();
       const probar = params.get("probar");
-      if (probar) {
-        items = [{ slug: probar, size: params.get("talla") }, ...items.filter((i) => i.slug !== probar)];
-        setTab("ropa");
-      }
+      const shared = params.get("outfit");
+      if (shared) items = parseOutfit(shared);
+      if (probar) items = [{ slug: probar, size: params.get("talla") }, ...items.filter((i) => i.slug !== probar)];
+      if (probar || shared) setTab("ropa");
       const loadedItems: Worn[] = [];
       for (const it of items) {
         const p = await api<ProductDetail>(`/products/${encodeURIComponent(it.slug)}`).catch(() => null);
@@ -296,9 +312,11 @@ export function Probador() {
       if (!alive) return;
       setWorn(loadedItems);
       saveOutfit(loadedItems.map((w) => w.item));
-      if (probar) {
+      if (probar || shared) {
+        // lo que llega de la ficha o de un link compartido también queda en tu probador
+        [...loadedItems].reverse().forEach((w) => addToCloset(closetItemOf(w.product)));
         const first = loadedItems.find((w) => w.item.slug === probar);
-        if (first) track("tryon_add", { product: probar, label: first.item.size ?? undefined });
+        if (first) track("tryon_add", { product: probar!, label: first.item.size ?? undefined });
         router.replace("/probador", { scroll: false });
       }
     })();
@@ -308,8 +326,18 @@ export function Probador() {
 
   useEffect(() => {
     track("tryon_open");
-    api<ProductPage>("/products?sort=discount&per_page=8").then((d) => setSuggestions(d.items)).catch(() => null);
   }, []);
+
+  // Recomendaciones según lo que llevas puesto (sin nada: ofertas para empezar)
+  const wornKey = worn.map((w) => w.item.slug).join(",");
+  useEffect(() => {
+    let alive = true;
+    const load = wornKey
+      ? api<Recommendations>(`/recommendations?${new URLSearchParams(wornKey.split(",").map((s) => ["slugs", s]))}`)
+      : api<ProductPage>("/products?sort=discount&per_page=8").then((d) => ({ complements: d.items, similar: [], store: [] }));
+    load.then((r) => { if (alive) setRecs(r); }).catch(() => null);
+    return () => { alive = false; };
+  }, [wornKey]);
 
   const garments: SceneGarment[] = useMemo(() => worn.map((w) => {
     const v = wornVariant(w);
@@ -337,8 +365,13 @@ export function Probador() {
     if (!p || !kind) return;
     const size = pickSize(body, kind, p.variants);
     track("tryon_add", { product: slug, label: size ?? undefined });
+    addToCloset(closetItemOf(p));
     setWornItems([{ item: { slug, size }, product: p, kind },
       ...worn.filter((w) => !conflicts(w.kind, kind))]);
+  }
+
+  function takeOff(slug: string) {
+    setWornItems(worn.filter((w) => w.item.slug !== slug));
   }
 
   /** Guarda el perfil activo con el cuerpo vigente (lo crea si es nuevo) y lo deja como activo. */
@@ -509,6 +542,9 @@ export function Probador() {
             Arrastra para girar
           </p>
         </div>
+        {!expanded && (
+          <ClosetStrip worn={worn.map((w) => w.item.slug)} onWear={(slug) => { addProduct(slug); setTab("ropa"); }} onTakeOff={takeOff} />
+        )}
       </section>
 
       <section aria-label="Configura tu avatar" className="min-w-0">
@@ -685,14 +721,17 @@ export function Probador() {
         {tab === "ropa" && (
           <div className="mt-6 space-y-4">
             {worn.length > 0 && (
-              <button type="button" onClick={() => setWornItems([])}
-                className="text-sm font-semibold text-fucsia hover:underline">
-                Quitar toda la ropa
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button type="button" onClick={() => setWornItems([])}
+                  className="text-sm font-semibold text-fucsia hover:underline">
+                  Quitar toda la ropa
+                </button>
+                <ShareOutfit worn={worn} />
+              </div>
             )}
             {worn.length === 0 && (
               <p className="rounded-2xl border border-dashed border-line p-6 text-center text-muted">
-                Aún no te pruebas nada. Elige una prenda abajo o desde el catálogo con el botón “Pruébatelo en tu avatar”.
+                Aún no te pruebas nada. Toca una prenda de tu probador (bajo el avatar) o elige una de abajo.
               </p>
             )}
             {worn.map((w) => {
@@ -737,6 +776,12 @@ export function Probador() {
                         </span>
                       )}
                     </div>
+                    {rec && sizeStock(w, rec) === 0 && (
+                      <div className="mt-2">
+                        <StockAlert slug={w.product.slug} variants={w.product.variants} label={`Avísame cuando vuelva la talla ${rec}`}
+                          preferred={w.product.variants.find((v) => v.size === rec && v.stock === 0)?.id} />
+                      </div>
+                    )}
                     <BagButton w={w} />
                     {fit.details.length > 1 && (
                       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
@@ -760,24 +805,141 @@ export function Probador() {
 
             {worn.length > 1 && <BuyAll worn={worn} />}
 
-            {suggestions.length > 0 && (
-              <div className="pt-4">
-                <h2 className="font-bold">Pruébate algo</h2>
-                <ul className="mt-3 grid grid-cols-4 gap-2">
-                  {suggestions.map((p) => (
-                    <li key={p.id}>
-                      <button type="button" onClick={() => addProduct(p.slug)} title={p.name}
-                        className="relative block aspect-square w-full overflow-hidden rounded-xl bg-surface ring-1 ring-line hover:ring-ink">
-                        {p.image && <Image src={p.image.url} alt={p.name} fill sizes="120px" className="object-contain p-1.5" />}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+            {recs && (
+              <div className="space-y-6 pt-4">
+                <TryRow title={worn.length ? "Complementa tu outfit" : "Pruébate algo"} items={recs.complements} onTry={addProduct} />
+                <TryRow title="Más opciones similares" items={recs.similar} onTry={addProduct} />
+                <TryRow title={`Más de ${recs.store[0]?.brand ?? "esta tienda"}`} items={recs.store} onTry={addProduct} />
               </div>
             )}
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+/** Las prendas que juntaste mientras navegabas: tocar una te la pone o te la quita. */
+function ClosetStrip({ worn, onWear, onTakeOff }: {
+  worn: string[]; onWear: (slug: string) => void; onTakeOff: (slug: string) => void;
+}) {
+  const closet = useCloset();
+  return (
+    <div className="mt-4 rounded-2xl bg-surface p-4 ring-1 ring-line">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 className="flex items-center gap-2 font-bold"><Hanger size={20} /> Tu probador{closet.length > 0 && ` (${closet.length})`}</h2>
+        {closet.length > 0 && <p className="text-xs text-muted">Toca una prenda para ponértela o quitártela</p>}
+      </div>
+      {closet.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">
+          Mientras miras la tienda, toca el gancho de las prendas que te gusten: aparecerán aquí para que te las
+          pruebes juntas. <Link href="/" className="font-semibold text-ink underline">Ver la tienda</Link>
+        </p>
+      ) : (
+        <ul className="mt-3 flex gap-3 overflow-x-auto px-1.5 pb-1 pt-1.5 [scrollbar-width:thin]">
+          {closet.map((c) => {
+            const on = worn.includes(c.slug);
+            return (
+              <li key={c.slug} className="relative shrink-0">
+                <button type="button" aria-pressed={on} onClick={() => (on ? onTakeOff(c.slug) : onWear(c.slug))}
+                  aria-label={on ? `Quitarte ${c.name}` : `Ponerte ${c.name}`} title={c.name}
+                  className={`relative block size-20 overflow-hidden rounded-xl bg-paper ring-2 ${on ? "ring-fucsia" : "ring-line hover:ring-ink"}`}>
+                  {c.image && <Image src={c.image} alt="" fill sizes="80px" className="object-contain p-1" />}
+                  {on && (
+                    <span className="absolute bottom-1 left-1 flex items-center gap-0.5 rounded-full bg-fucsia px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      <Check size={10} strokeWidth={3} /> Puesta
+                    </span>
+                  )}
+                </button>
+                <button type="button" onClick={() => { removeFromCloset(c.slug); if (on) onTakeOff(c.slug); }}
+                  aria-label={`Sacar ${c.name} de tu probador`}
+                  className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-surface text-muted shadow ring-1 ring-line hover:text-ink">
+                  <X size={12} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Fila de recomendaciones dentro del probador: tocar una prenda te la pone. */
+function TryRow({ title, items, onTry }: { title: string; items: ProductCardData[]; onTry: (slug: string) => void }) {
+  if (!items.length) return null;
+  return (
+    <section aria-label={title}>
+      <h2 className="font-bold">{title}</h2>
+      <ul className="mt-3 flex gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
+        {items.map((p) => (
+          <li key={p.id} className="w-28 shrink-0">
+            <button type="button" onClick={() => onTry(p.slug)} title={`Probarme ${p.name}`}
+              className="group block w-full text-left">
+              <span className="relative block aspect-square overflow-hidden rounded-xl bg-surface ring-1 ring-line group-hover:ring-ink">
+                {p.image && <Image src={p.image.url} alt="" fill sizes="112px" className="object-contain p-1.5" />}
+                <span className="absolute inset-x-1 bottom-1 rounded-full bg-ink/85 py-0.5 text-center text-[11px] font-bold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                  Probármelo
+                </span>
+              </span>
+              <span className="mt-1.5 line-clamp-1 text-xs">{p.name}</span>
+              <span className="text-xs font-bold">{formatPrice(p.price)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Compartir el outfit: un link con las prendas y tallas (sin cuerpo ni rostro). */
+function ShareOutfit({ worn }: { worn: Worn[] }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const link = () => `${location.origin}/probador?outfit=${worn.map((w) => `${w.item.slug}:${w.item.size ?? ""}`).join(",")}`;
+  const text = `Mira este outfit en ${SITE.name} y pruébatelo en tu avatar`;
+
+  async function onShare() {
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: "Mi outfit", text, url: link() });
+        track("share_outfit", { label: "native" });
+      } catch {
+        // canceló el menú de compartir
+      }
+      return;
+    }
+    setOpen((v) => !v);
+  }
+
+  return (
+    <div className="relative">
+      <button type="button" onClick={onShare} aria-expanded={open}
+        className="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ring-line hover:ring-ink">
+        <Share2 size={15} /> Compartir outfit
+      </button>
+      {open && (
+        <div className="absolute right-0 z-20 mt-2 w-72 space-y-2 rounded-2xl bg-surface p-3 shadow-xl ring-1 ring-line">
+          <a href={`https://wa.me/?text=${encodeURIComponent(`${text}: ${link()}`)}`} target="_blank" rel="noopener noreferrer"
+            onClick={() => track("share_outfit", { label: "whatsapp" })}
+            className="block rounded-xl bg-[#1f8a4c] px-4 py-2.5 text-center text-sm font-bold text-white hover:bg-[#18723e]">
+            Enviar por WhatsApp
+          </a>
+          <button type="button" className="w-full rounded-xl px-4 py-2.5 text-sm font-semibold ring-1 ring-line hover:ring-ink"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(link());
+                setCopied(true);
+                track("share_outfit", { label: "copy" });
+              } catch {
+                // sin permiso de portapapeles
+              }
+            }}>
+            {copied ? "¡Link copiado!" : "Copiar link"}
+          </button>
+          <p className="text-xs text-muted">Solo se comparten las prendas y sus tallas: tu cuerpo y tu rostro no salen de aquí.</p>
+        </div>
+      )}
     </div>
   );
 }
@@ -792,7 +954,12 @@ function BagButton({ w }: { w: Worn }) {
   const v = wornVariant(w);
   if (!v) return null;
   if (v.stock === 0) {
-    return <p className="mt-3 text-sm font-semibold text-muted">Agotada en todas las tallas.</p>;
+    return (
+      <div className="mt-3 space-y-2">
+        <p className="text-sm font-semibold text-muted">Agotada en todas las tallas.</p>
+        <StockAlert slug={w.product.slug} variants={w.product.variants} preferred={v.id} label="Avísame cuando vuelva" />
+      </div>
+    );
   }
   if (cart.some((x) => x.variantId === v.id)) {
     return (

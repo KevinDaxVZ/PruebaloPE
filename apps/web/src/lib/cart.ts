@@ -12,6 +12,7 @@ export type CartItem = {
   price: string;
   image: string | null;
   stock: number;
+  store?: string; // slug de la socia (link a su tienda en la bolsa)
 };
 
 const KEY = "vestidor.cart";

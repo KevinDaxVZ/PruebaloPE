@@ -6,6 +6,8 @@ import { Check, Shirt } from "lucide-react";
 import { evaluateFit, garmentKind, recommendSize, type Fit } from "@/lib/avatar/fit";
 import { useSession } from "@/components/auth/session-provider";
 import { activeProfileId, loadProfiles, type Profile } from "@/lib/avatar/store";
+import { ClosetButton } from "@/components/catalog/closet-button";
+import { StockAlert } from "@/components/catalog/stock-alert";
 import { addToCart } from "@/lib/cart";
 import type { Variant } from "@/lib/catalog";
 
@@ -14,7 +16,7 @@ const LABELS: Record<string, string> = {
   tiro: "Tiro", largo_pie: "Largo del pie", contorno_cabeza_min: "Cabeza mín.", contorno_cabeza_max: "Cabeza máx.",
 };
 
-type Item = { name: string; brand: string; price: string; image: string | null };
+type Item = { name: string; brand: string; store: string; price: string; image: string | null };
 
 export function BuyBox({ slug, variants, template, item }: {
   slug: string; variants: Variant[]; template: string | null; item: Item;
@@ -101,17 +103,22 @@ export function BuyBox({ slug, variants, template, item }: {
         <p className="mt-2 h-5 text-sm text-muted">
           {selected ? (selected.stock <= 3 ? `¡Quedan solo ${selected.stock}!` : `${selected.stock} disponibles`) : "Elige tu talla"}
         </p>
+        <div className="mt-2">
+          <StockAlert slug={slug} variants={variants}
+            preferred={advice ? sizes.find((v) => v.size === advice.size && v.stock === 0)?.id : undefined} />
+        </div>
       </div>
 
       <div className="space-y-3">
         <Link href={`/probador?probar=${encodeURIComponent(slug)}${size ? `&talla=${encodeURIComponent(size)}` : ""}`} className="flex w-full items-center justify-center gap-2 rounded-full bg-fucsia py-3.5 font-bold text-white hover:bg-fucsia-dark">
           <Shirt size={20} /> Pruébatelo en tu avatar
         </Link>
+        {template && <ClosetButton item={{ slug, name: item.name, image: item.image, template }} />}
         <button type="button" disabled={!selected || selected.stock === 0}
           onClick={() => {
             if (!selected) return;
             addToCart({ variantId: selected.id, slug, name: item.name, brand: item.brand, size: selected.size,
-              color: selected.color_name, price: item.price, image: item.image, stock: selected.stock });
+              color: selected.color_name, price: item.price, image: item.image, stock: selected.stock, store: item.store });
             setAdded(selected.id);
           }}
           className="w-full rounded-full py-3.5 font-bold ring-1 ring-ink hover:bg-ink hover:text-white disabled:text-muted disabled:ring-line disabled:hover:bg-transparent">

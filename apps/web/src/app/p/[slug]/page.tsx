@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TrackView } from "@/components/analytics/analytics";
-import { getProduct } from "@/lib/catalog";
+import { Rail } from "@/components/catalog/rail";
+import { RecentViews, RecordView } from "@/components/catalog/recent-views";
+import { cardFromDetail, getProduct, getRecommendations } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
 import { BuyBox } from "./buy-box";
 import { Gallery } from "./gallery";
@@ -26,6 +28,7 @@ async function Product({ params }: PageProps<"/p/[slug]">) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
       <TrackView name="product_view" product={product.slug} />
+      <RecordView card={cardFromDetail(product)} />
       <nav aria-label="Ruta" className="text-sm text-muted">
         <Link href="/" className="hover:underline">Inicio</Link>
         {product.breadcrumb.map((c) => (
@@ -35,7 +38,9 @@ async function Product({ params }: PageProps<"/p/[slug]">) {
       <div className="mt-6 grid gap-10 lg:grid-cols-[1.15fr_1fr]">
         <Gallery images={product.images} />
         <div>
-          <p className="text-sm font-semibold text-muted">{product.partner.business_name}</p>
+          <Link href={`/tienda/${product.partner.slug}`} className="text-sm font-semibold text-muted hover:text-ink hover:underline">
+            {product.partner.business_name} · Ver tienda
+          </Link>
           <h1 className="mt-1 font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{product.name}</h1>
           <p className="mt-4 flex flex-wrap items-baseline gap-3">
             <span className="text-3xl font-bold">{formatPrice(product.price)}</span>
@@ -48,8 +53,8 @@ async function Product({ params }: PageProps<"/p/[slug]">) {
           </p>
           <div className="mt-8">
             <BuyBox slug={product.slug} variants={product.variants} template={product.category.garment_template ?? null}
-              item={{ name: product.name, brand: product.partner.business_name, price: product.price,
-                image: product.images[0]?.url ?? null }} />
+              item={{ name: product.name, brand: product.partner.business_name, store: product.partner.slug,
+                price: product.price, image: product.images[0]?.url ?? null }} />
           </div>
           <section className="mt-8 border-t border-line pt-6">
             <h2 className="font-bold">Descripción</h2>
@@ -70,10 +75,31 @@ async function Product({ params }: PageProps<"/p/[slug]">) {
   );
 }
 
+/** Filas tipo Falabella bajo la ficha. */
+async function Related({ params }: PageProps<"/p/[slug]">) {
+  const { slug } = await params;
+  const product = await getProduct(slug);
+  if (!product) return null;
+  const rec = await getRecommendations([slug]);
+  return (
+    <div className="border-t border-line">
+      <Rail title="Complementa el outfit" products={rec.complements} size="sm" />
+      <Rail title="Más opciones similares" products={rec.similar} size="sm" />
+      <Rail title={`Más de ${product.partner.business_name}`} href={`/tienda/${product.partner.slug}`} products={rec.store} size="sm" />
+      <RecentViews exclude={slug} />
+    </div>
+  );
+}
+
 export default function Page(props: PageProps<"/p/[slug]">) {
   return (
-    <Suspense fallback={<div className="mx-auto h-[70vh] max-w-7xl animate-pulse px-4 py-8"><div className="h-full rounded-3xl bg-line/50" /></div>}>
-      <Product {...props} />
-    </Suspense>
+    <>
+      <Suspense fallback={<div className="mx-auto h-[70vh] max-w-7xl animate-pulse px-4 py-8"><div className="h-full rounded-3xl bg-line/50" /></div>}>
+        <Product {...props} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Related {...props} />
+      </Suspense>
+    </>
   );
 }

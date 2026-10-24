@@ -36,7 +36,12 @@ export function CartView() {
         <div className="space-y-6">
           {groupByBrand(items).map(([brand, list]) => (
             <section key={brand} className="rounded-2xl bg-surface p-5 ring-1 ring-line">
-              <h2 className="text-sm font-semibold text-muted">Vendido y enviado por {brand}</h2>
+              <h2 className="text-sm font-semibold text-muted">
+                Vendido y enviado por{" "}
+                {list[0].store
+                  ? <Link href={`/tienda/${list[0].store}`} className="text-ink underline">{brand}</Link>
+                  : brand}
+              </h2>
               <ul className="mt-3 divide-y divide-line">
                 {list.map((it) => (
                   <li key={it.variantId} className="flex gap-4 py-4">

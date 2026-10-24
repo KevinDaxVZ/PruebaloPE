@@ -8,7 +8,8 @@ export type Consent = "all" | "essential";
 
 export type EventName =
   | "page_view" | "product_view" | "search" | "tryon_open" | "tryon_add" | "size_advice"
-  | "add_to_cart" | "begin_checkout" | "purchase" | "signup" | "login";
+  | "add_to_cart" | "begin_checkout" | "purchase" | "signup" | "login"
+  | "closet_add" | "share_outfit" | "stock_alert";
 
 type EventData = { label?: string; product?: string };
 
@@ -129,6 +130,8 @@ function toGoogle(name: EventName, d: EventData) {
     case "tryon_add": return ["try_on", { ...item, size: d.label }] as const;
     case "tryon_open": return ["try_on_open", {}] as const;
     case "add_to_cart": return ["add_to_cart", item] as const;
+    case "closet_add": return ["add_to_wishlist", item] as const;
+    case "share_outfit": return ["share", { method: d.label, content_type: "outfit" }] as const;
     case "begin_checkout": return ["begin_checkout", item] as const;
     case "signup": return ["sign_up", {}] as const;
     case "login": return ["login", {}] as const;

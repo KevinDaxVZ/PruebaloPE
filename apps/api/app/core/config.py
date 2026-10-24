@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    app_name: str = "Tienda"
+    app_name: str = "Vestidor"  # nombre provisional, igual que apps/web/src/lib/site.ts
     environment: str = "development"
     database_url: str = "postgresql+asyncpg://tienda:tienda@localhost:5432/tienda"
 
@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     mp_access_token: str = ""
     mp_webhook_secret: str = ""  # "Clave secreta" de Webhooks en el panel de MP: valida x-signature
     order_minutes_to_pay: int = 30  # luego el pedido vence y su stock se libera
+
+    # Asistente de ayuda (chat). Sin key, el chat ofrece directamente WhatsApp
+    deepseek_api_key: str = ""
+    deepseek_model: str = "deepseek-chat"
+    whatsapp_number: str = "51901067216"  # con código de país, sin "+"
 
     # Envío: tarifa fija por paquete (cada socia envía el suyo), en soles
     shipping_lima: Decimal = Decimal("10.00")  # Lima Metropolitana y Callao

@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { Suspense } from "react";
 import { Analytics } from "@/components/analytics/analytics";
 import { ConsentBanner } from "@/components/analytics/consent-banner";
+import { ChatWidget } from "@/components/chat/chat-widget";
 import { SessionProvider } from "@/components/auth/session-provider";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />
+          <ChatWidget />
           <ConsentBanner />
           <Suspense fallback={null}>
             <Analytics />

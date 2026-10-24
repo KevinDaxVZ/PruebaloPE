@@ -75,3 +75,9 @@
 - Web: `lib/cart.ts` (localStorage + contador), `/carrito`, `/checkout`, `/pedido/resultado`, `/cuenta/pedidos[/code]` (línea de tiempo), `/socio` + `/socio/pedidos` (preparar, enviar con Shalom/Olva + código, entregado), `/admin/pedidos`.
 - Correos: pago recibido (cliente), pedido nuevo (socia), en camino con código (cliente).
 - Visto una vez y no reproducible (4 intentos): React #130 en producción al pasar de cerrar sesión → login de socia → /socio/pedidos. Si vuelve, mirar en `pnpm dev`.
+
+## 2026-10-24 — Chat de ayuda (DeepSeek) + WhatsApp
+- API `POST /chat` (`app/api/routers/chat.py`, `app/services/assistant.py`): sin estado, 15/min por IP, deriva con `[WHATSAPP]`. Sin `DEEPSEEK_API_KEY` responde ofreciendo WhatsApp.
+- Web `components/chat/chat-widget.tsx` en el layout: sugerencias, Esc cierra, link wa.me con la consulta. Número en `WHATSAPP_NUMBER` (API) y `SITE.whatsapp`.
+- Bug encontrado y corregido: `useEffect(() => el.scrollIntoView())` devolvía una promesa en Chrome nuevo → React lo trataba como cleanup ("destroy is not a function") y tumbaba la página. Regla: efectos siempre con llaves `{ ... }` salvo que devuelvan una función.
+- CatVTON (prueba local, fuera del repo, `~/ia/catvton`): ~33 s/imagen y 4,3 GB VRAM en la RTX 4060. Ver resumen en docs/decisiones/003-avatar.md.

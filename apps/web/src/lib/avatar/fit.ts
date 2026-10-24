@@ -3,6 +3,14 @@ import type { Body } from "./body";
 
 export type GarmentKind = "top" | "jacket" | "dress" | "pants" | "shorts" | "skirt" | "cap" | "shoes";
 export type Sleeve = "none" | "short" | "long";
+/** Cómo es la prenda en su foto (lo carga la socia); sin esto se usa lo típico de su tipo. */
+export type GarmentStyle = {
+  // straps = tirantes finos; tank = tirante ancho; sleeveless = sin mangas, con los hombros cubiertos
+  sleeves?: "straps" | "tank" | "sleeveless" | "short" | "long" | null;
+  neckline?: "round" | "v" | "collar" | null;
+  slit?: boolean;
+  fabric?: "satin" | null;
+};
 export type Slot = "top" | "outer" | "bottom" | "dress" | "shoes" | "cap";
 
 export type Fit = { label: string; tone: "ok" | "warn" | "bad"; ease: number | null };
@@ -26,7 +34,8 @@ export function garmentKind(template: string | null | undefined): GarmentKind | 
   }
 }
 
-export function sleeveFor(template: string | null | undefined, name: string): Sleeve {
+export function sleeveFor(template: string | null | undefined, name: string, style?: GarmentStyle | null): Sleeve {
+  if (style?.sleeves) return style.sleeves === "short" || style.sleeves === "long" ? style.sleeves : "none";
   if (/^(chompa|polera|blazer|casaca|camisa)/i.test(name)) return "long";
   if (template === "dress") return "none";
   return template === "tshirt" ? "short" : "long";

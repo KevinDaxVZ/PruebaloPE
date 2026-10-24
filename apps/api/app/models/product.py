@@ -41,6 +41,9 @@ class Product(TimestampMixin, Base):
     status: Mapped[ProductStatus] = mapped_column(
         Enum(ProductStatus, name="product_status"), default=ProductStatus.pending
     )
+    # Cómo es la prenda, para dibujarla en el probador: {"sleeves": "straps"|"tank"|"short"|"long",
+    # "neckline": "round"|"v"|"collar", "slit": bool, "fabric": "satin"}. null = lo típico de su tipo.
+    style: Mapped[dict | None] = mapped_column(JSON)
 
     partner: Mapped["Partner"] = relationship()  # noqa: F821
     category: Mapped["Category"] = relationship()  # noqa: F821

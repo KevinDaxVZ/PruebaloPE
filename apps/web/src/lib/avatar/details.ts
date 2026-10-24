@@ -4,31 +4,37 @@
 // así que cada detalle se dibuja a su tamaño real y queda en su lugar en cualquier talla.
 // En u: 0 = centro del frente, +c/4 = costado izquierdo, +c/2 = centro de la espalda, −c/4 = costado derecho.
 import * as THREE from "three";
+import type { GarmentStyle } from "./fit";
 import type { GarmentSpec, Rig } from "./geometry";
 
 const PPM = 640; // píxeles por metro
 const N1 = 65; // vértices por sección de un loft (N + 1)
 
 type Draw = (ctx: CanvasRenderingContext2D, m: Mesh) => void;
+/** Fila de un loft: altura, contorno, y u y x de cada vértice. */
+type Row = { y: number; c: number; u: number[]; x: number[] };
 /** Medidas de una malla de prenda: alto de cada fila y contorno en cada una. */
-type Mesh = { y0: number; y1: number; circAt: (y: number) => number };
+type Mesh = { y0: number; y1: number; circAt: (y: number) => number; rows: Row[] };
 
 function meshInfo(geo: THREE.BufferGeometry): Mesh {
   const pos = geo.getAttribute("position"), uv = geo.getAttribute("uv");
-  const rows: { y: number; c: number }[] = [];
+  const rows: Row[] = [];
   for (let r = 0; (r + 1) * N1 <= pos.count; r++) {
+    const u: number[] = [], x: number[] = [];
+    for (let i = 0; i < N1; i++) { u.push(uv.getX(r * N1 + i)); x.push(pos.getX(r * N1 + i)); }
     // u va de −c/4 (i = 0) a 3c/4 (i = N): el contorno es la diferencia
-    rows.push({ y: pos.getY(r * N1), c: uv.getX(r * N1 + N1 - 1) - uv.getX(r * N1) });
+    rows.push({ y: pos.getY(r * N1), c: u[N1 - 1] - u[0], u, x });
   }
   const ys = rows.map((r) => r.y);
   return {
     y0: Math.min(...ys), y1: Math.max(...ys),
     circAt: (y) => rows.reduce((best, r) => (Math.abs(r.y - y) < Math.abs(best.y - y) ? r : best), rows[0]).c,
+    rows,
   };
 }
 
 /** Textura transparente en metros que cubre u ∈ [U0, U1] y la altura de la malla. */
-function overlay(geo: THREE.BufferGeometry, draw: Draw): THREE.CanvasTexture {
+function overlay(geo: THREE.BufferGeometry, draw: Draw, data = false): THREE.CanvasTexture {
   const m = meshInfo(geo);
   const U0 = -0.5, U1 = 1.3, V0 = m.y0 - 0.02, V1 = m.y1 + 0.02;
   const c = document.createElement("canvas");
@@ -41,7 +47,7 @@ function overlay(geo: THREE.BufferGeometry, draw: Draw): THREE.CanvasTexture {
   ctx.lineJoin = "round";
   draw(ctx, m);
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   t.anisotropy = 8;
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   t.repeat.set(1 / (U1 - U0), 1 / (V1 - V0));
@@ -234,15 +240,191 @@ function jacketDetails(spec: GarmentSpec, s: Style, rig: Rig): Draw {
   };
 }
 
-function dressDetails(s: Style, rig: Rig): Draw {
+function dressDetails(spec: GarmentSpec, s: Style, rig: Rig): Draw {
+  const st = spec.style ?? {};
   return (ctx, m) => {
-    band(ctx, s, m.y1 - 0.01, m.y1 + 0.02, { alpha: 0.3 });
-    seam(ctx, s, [[-0.5, rig.y.waist], [1.3, rig.y.waist]], 0.0022);
     stitch(ctx, s, [[-0.5, m.y0 + 0.015], [1.3, m.y0 + 0.015]]);
+    if (st.neckline === "collar") {
+      // Vestido camisero: cuello con puntas, botonera hasta la cadera
+      for (const k of [1, -1]) {
+        ctx.fillStyle = tone(s.hex, dark(s.hex) ? 1.12 : 0.92);
+        ctx.strokeStyle = s.line;
+        ctx.lineWidth = 0.0016;
+        ctx.beginPath();
+        ctx.moveTo(0.004 * k, m.y1 - 0.012); ctx.lineTo(0.075 * k, m.y1 - 0.002); ctx.lineTo(0.05 * k, m.y1 - 0.075);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      band(ctx, s, m.y1 - 0.012, m.y1 + 0.02, { alpha: 0.25 });
+      seam(ctx, s, [[-0.017, m.y0], [-0.017, m.y1 - 0.03]]);
+      seam(ctx, s, [[0.017, m.y0], [0.017, m.y1 - 0.03]]);
+      for (let v = m.y1 - 0.06; v > rig.y.hip - 0.12; v -= 0.085) button(ctx, 0, v, 0.0055, "#f3f1ea");
+      return;
+    }
+    seam(ctx, s, [[-0.5, rig.y.waist], [1.3, rig.y.waist]], 0.0022);
+    const b = hasStraps(st) ? bodice(st, rig, m) : null;
+    if (b) {
+      // Ribete del escote y la sisa (el hueco lo hace garmentCut)
+      const cb = b.c, pts: [number, number][] = [];
+      for (let u = -cb / 4 - 0.01; u <= (3 * cb) / 4 + 0.01; u += 0.004) pts.push([u, b.top(u <= cb / 2 ? u : u - cb) - 0.004]);
+      stitch(ctx, s, pts);
+    } else {
+      band(ctx, s, m.y1 - 0.01, m.y1 + 0.02, { alpha: 0.3 });
+      if (st.sleeves === "sleeveless") for (const h of armholes(rig, m, 0.006)) stitch(ctx, s, h.edge);
+    }
     // cierre invisible en la espalda
     const c = m.circAt(rig.y.waist);
-    seam(ctx, s, [[c / 2, rig.y.hip - 0.05], [c / 2, m.y1]], 0.0016);
+    seam(ctx, s, [[c / 2, rig.y.hip - 0.05], [c / 2, b ? b.top(c / 2) - 0.01 : m.y1]], 0.0016);
+    if (st.slit) {
+      const sl = slit(rig, m);
+      stitch(ctx, s, [[sl.u - sl.half - 0.004, m.y0], [sl.u, sl.top - 0.004], [sl.u + sl.half + 0.004, m.y0]]);
+    }
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Recorte de vestidos (alphaMap: blanco = tela, negro = hueco): escote, sisas, tirantes y abertura
+
+const hasStraps = (st: GarmentStyle) => st.sleeves === "straps" || st.sleeves === "tank";
+const smooth = (t: number) => { const x = Math.min(Math.max(t, 0), 1); return x * x * (3 - 2 * x); };
+
+/**
+ * u donde la fila llega a |x| = xs, yendo desde el centro del frente (o de la espalda) hacia el costado
+ * izquierdo; null si a esa altura el cuerpo es más angosto (ya se pasó por encima del hombro).
+ */
+function reachU(row: Row, xs: number, front: boolean): number | null {
+  const N = N1 - 1, step = front ? 1 : -1;
+  for (let k = 1, i = (front ? N / 4 : (3 * N) / 4) + step; k <= N / 4; k++, i += step) {
+    const x0 = Math.abs(row.x[i - step]), x1 = Math.abs(row.x[i]);
+    if (x1 >= xs) return row.u[i - step] + ((row.u[i] - row.u[i - step]) * (xs - x0)) / Math.max(x1 - x0, 1e-6);
+  }
+  return null;
+}
+
+const rowAt = (m: Mesh, y: number) => m.rows.reduce((best, r) => (Math.abs(r.y - y) < Math.abs(best.y - y) ? r : best));
+
+/**
+ * Borde superior del cuerpo del vestido según `a`, recorrido del contorno desde el centro del frente
+ * (0 = frente, ±c/4 = costados, ±c/2 = espalda). Los tirantes van a |x| = xs del centro, en el frente y la
+ * espalda: nacen en |a| = s (frente) y |a| = c/2 − sb (espalda).
+ */
+function bodice(st: GarmentStyle, rig: Rig, m: Mesh) {
+  const y = rig.y;
+  const fine = st.sleeves === "straps";
+  const xs = fine ? 0.088 : 0.085; // centro del tirante, desde el centro del cuerpo
+  const w = fine ? 0.011 : 0.045; // ancho del tirante
+  const base = fine ? y.chest + 0.065 : y.armpit + 0.02; // altura donde nace el tirante
+  const center = st.neckline === "v" ? (fine ? y.chest - 0.035 : y.chest + 0.02) : fine ? y.chest + 0.05 : y.chest - 0.01;
+  const side = y.armpit - (fine ? 0.035 : 0.015);
+  const back = fine ? y.armpit - 0.05 : y.armpit + 0.03;
+  const c = m.circAt(y.armpit - 0.02);
+  const s = reachU(rowAt(m, base), xs, true) ?? 0.08;
+  const rb = rowAt(m, back);
+  const sb = rb.c / 2 - (reachU(rb, xs, false) ?? rb.c / 2 - 0.085);
+  const q = c / 4, bs = c / 2 - sb, sIn = s - w / 2; // el escote llega al borde interno del tirante
+  const top = (signed: number) => {
+    const a = Math.abs(signed);
+    if (a <= sIn) {
+      const t = a / sIn;
+      return center + (base - center) * (st.neckline === "v" ? t : 1 - Math.sqrt(1 - t * t)); // V o escote redondo
+    }
+    if (a <= s) return base;
+    if (a <= q) return base + (side - base) * smooth((a - s) / (q - s));
+    if (a <= bs) return side + (back - side) * smooth((a - q) / (bs - q));
+    return back;
+  };
+  return { top, c, xs, w, base, back };
+}
+
+/**
+ * Sisas de un vestido sin mangas con los hombros cubiertos: el borde sale del costado bajo la axila y sube
+ * en cuarto de elipse hasta |x| = 14 cm, de ahí recto hasta pasar sobre el hombro. Por cada sisa (2 lados ×
+ * frente/espalda): `edge` es el borde y `side` la costura del costado, que cierra el hueco.
+ */
+function armholes(rig: Rig, m: Mesh, inset = 0) {
+  const y0 = rig.y.armpit - 0.02, y1 = rig.y.shoulder, xo = 0.14;
+  const xSide = Math.max(Math.abs(rowAt(m, y0).x[(N1 - 1) / 2]), xo + 0.005);
+  const rx = xSide - xo, ry = Math.max(y1 - y0, 0.02);
+  const xCut = (y: number) => (y >= y1 ? xo : xSide - rx * Math.sqrt(Math.max(0, 1 - ((y1 - y) / ry) ** 2)));
+  const out: { edge: [number, number][]; side: [number, number][] }[] = [];
+  for (const front of [true, false]) {
+    const edge: [number, number, number][] = [], side: [number, number, number][] = [];
+    for (const row of m.rows) {
+      if (row.y < y0) continue;
+      const us = row.u[(N1 - 1) / 2], u = reachU(row, xCut(row.y), front);
+      side.push([us, row.y, row.c]);
+      edge.push(u == null ? [us, row.y, row.c] : [u + (front ? -inset : inset), row.y, row.c]);
+      if (u == null) break; // ya pasó por encima del hombro
+    }
+    for (const mirror of [false, true]) {
+      const f = ([u, v, c]: [number, number, number]): [number, number] => [!mirror ? u : front ? -u : c - u, v];
+      out.push({ edge: edge.map(f), side: side.map(f) });
+    }
+  }
+  return out;
+}
+
+/** Abertura de la falda: al frente, sobre la pierna izquierda, del ruedo a medio muslo. */
+const slit = (rig: Rig, m: Mesh) => ({ u: 0.075, half: 0.045, top: Math.max(m.y0 + 0.1, rig.y.knee + (rig.y.hip - rig.y.knee) * 0.55) });
+
+export function garmentCut(spec: GarmentSpec, rig: Rig, geo?: THREE.BufferGeometry): THREE.Texture | null {
+  const st = spec.style;
+  if (spec.kind !== "dress" || !geo || !st || (!hasStraps(st) && st.sleeves !== "sleeveless" && !st.slit)) return null;
+  return overlay(geo, (ctx, m) => {
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(-0.5, m.y0 - 0.05, 1.8, m.y1 - m.y0 + 0.1);
+    ctx.fillStyle = "#000";
+    if (hasStraps(st)) {
+      const b = bodice(st, rig, m), cb = b.c;
+      ctx.beginPath();
+      ctx.moveTo(-0.5, m.y1 + 0.05);
+      for (let u = -0.5; u <= 1.3; u += 0.004) {
+        const a = u < -cb / 4 ? u + cb : u <= cb / 2 ? u : u - cb; // u fuera de [−c/4, 3c/4] no existe en la malla
+        ctx.lineTo(u, b.top(a));
+      }
+      ctx.lineTo(1.3, m.y1 + 0.05);
+      ctx.closePath();
+      ctx.fill();
+      // Tirantes: suben a |x| = xs hasta la fila donde el cuerpo ya es más angosto (encima del hombro),
+      // ahí se juntan el de adelante y el de atrás en el costado de la malla
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = b.w;
+      for (const front of [true, false]) {
+        const pts: [number, number, number][] = [];
+        for (const row of m.rows) {
+          if (row.y < (front ? b.base : b.back) - 0.015) continue;
+          const u = reachU(row, b.xs, front);
+          pts.push([u ?? row.u[(N1 - 1) / 2], row.y, row.c]);
+          if (u == null) break;
+        }
+        // lado izquierdo tal cual; el derecho es el espejo (a → −a)
+        for (const mirror of [false, true]) {
+          ctx.beginPath();
+          pts.forEach(([u, v, c], i) => {
+            const x = !mirror ? u : front ? -u : c - u;
+            if (i) ctx.lineTo(x, v); else ctx.moveTo(x, v);
+          });
+          ctx.stroke();
+        }
+      }
+    }
+    if (st.sleeves === "sleeveless") {
+      for (const h of armholes(rig, m)) {
+        ctx.beginPath();
+        [...h.edge, ...h.side.reverse()].forEach(([u, v], i) => (i ? ctx.lineTo(u, v) : ctx.moveTo(u, v)));
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    if (st.slit) {
+      const sl = slit(rig, m);
+      ctx.fillStyle = "#000";
+      ctx.beginPath();
+      ctx.moveTo(sl.u - sl.half, m.y0 - 0.05); ctx.lineTo(sl.u - sl.half, m.y0);
+      ctx.lineTo(sl.u, sl.top); ctx.lineTo(sl.u + sl.half, m.y0); ctx.lineTo(sl.u + sl.half, m.y0 - 0.05);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }, true);
 }
 
 function skirtDetails(spec: GarmentSpec, s: Style): Draw {
@@ -326,7 +508,7 @@ function legDetails(spec: GarmentSpec, s: Style): Draw {
 /** Mangas: puño en mangas largas (casaca, camisa, chompa) o pespunte de basta en mangas cortas. */
 function sleeveDetails(spec: GarmentSpec, s: Style): Draw {
   const knit = /chompa|su[eé]ter|alpaca|polera/i.test(spec.name);
-  const shirt = /camisa|blusa/i.test(spec.name);
+  const shirt = /camisa|blusa/i.test(spec.name) || spec.style?.neckline === "collar";
   return (ctx, m) => {
     const end = m.y0;
     if (spec.sleeve === "long") {
@@ -339,7 +521,8 @@ function sleeveDetails(spec: GarmentSpec, s: Style): Draw {
   };
 }
 
-export type GarmentDetailTextures = { torso?: THREE.Texture; sleeve?: THREE.Texture; leg?: THREE.Texture };
+/** `cut`: recorte del torso (alphaMap) para escotes, tirantes y aberturas. */
+export type GarmentDetailTextures = { torso?: THREE.Texture; sleeve?: THREE.Texture; leg?: THREE.Texture; cut?: THREE.Texture };
 
 /** Capas de detalle de una prenda ya armada (null para ropa interior, gorras y zapatillas). */
 export function garmentDetails(spec: GarmentSpec, hex: string, rig: Rig, geo: { torso?: THREE.BufferGeometry; sleeve?: THREE.BufferGeometry; leg?: THREE.BufferGeometry }): GarmentDetailTextures | null {
@@ -348,12 +531,13 @@ export function garmentDetails(spec: GarmentSpec, hex: string, rig: Rig, geo: { 
   const torsoDraw: Draw | null =
     spec.kind === "top" ? topDetails(spec, s, rig)
       : spec.kind === "jacket" ? jacketDetails(spec, s, rig)
-        : spec.kind === "dress" ? dressDetails(s, rig)
+        : spec.kind === "dress" ? dressDetails(spec, s, rig)
           : spec.kind === "skirt" ? skirtDetails(spec, s)
             : spec.kind === "pants" || spec.kind === "shorts" ? pantsDetails(spec, s) : null;
   return {
     torso: geo.torso && torsoDraw ? overlay(geo.torso, torsoDraw) : undefined,
     sleeve: geo.sleeve ? overlay(geo.sleeve, sleeveDetails(spec, s)) : undefined,
     leg: geo.leg ? overlay(geo.leg, legDetails(spec, s)) : undefined,
+    cut: garmentCut(spec, rig, geo.torso) ?? undefined,
   };
 }

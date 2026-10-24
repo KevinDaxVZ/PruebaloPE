@@ -91,9 +91,11 @@ export function BuyBox({ slug, variants, template, item }: {
               ? <>Para el avatar de {forProfile.name}, la talla es</>
               : <>Según tu avatar, tu talla es</>}{" "}
             <b>{advice.size}</b> ({advice.fit.label.toLowerCase()}).{" "}
-            {size !== advice.size && (
-              <button type="button" className="font-semibold text-fucsia underline" onClick={() => setSize(advice.size)}>Elegirla</button>
-            )}
+            {!sizes.some((v) => v.size === advice.size && v.stock > 0)
+              ? <span className="font-semibold">Esa talla está agotada en este color.</span>
+              : size !== advice.size && (
+                <button type="button" className="font-semibold text-fucsia underline" onClick={() => setSize(advice.size)}>Elegirla</button>
+              )}
           </p>
         )}
         <p className="mt-2 h-5 text-sm text-muted">

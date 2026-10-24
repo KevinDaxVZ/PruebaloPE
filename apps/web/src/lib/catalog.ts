@@ -1,3 +1,4 @@
+import type { GarmentStyle } from "./avatar/fit";
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Category } from "./api";
@@ -64,6 +65,7 @@ export type ProductDetail = Omit<ProductCardData, "image" | "hover_image" | "col
   breadcrumb: CategoryRef[];
   images: ProductImage[];
   variants: Variant[];
+  style: GarmentStyle | null;
 };
 
 export type ListParams = Record<string, string | string[] | undefined>;

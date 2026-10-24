@@ -28,22 +28,26 @@ function useGarmentTexture(g: SceneGarment) {
   const [tex, setTex] = useState<THREE.Texture | null>(null);
   const size = photoSize(g.spec);
   const patterned = PATTERNED.test(g.spec.name);
+  // Satén: color liso con brillo; muestrear la foto copia los pliegues como si fueran estampado
+  const plain = g.spec.style?.fabric === "satin";
   useEffect(() => {
     let alive = true;
-    if (g.image) garmentTexture(g.image, g.hex, size, patterned).then((t) => alive && setTex(t));
+    if (g.image && !plain) garmentTexture(g.image, g.hex, size, patterned).then((t) => alive && setTex(t));
     return () => { alive = false; };
-  }, [g.image, g.hex, size, patterned]);
-  return tex;
+  }, [g.image, g.hex, size, patterned, plain]);
+  return plain ? null : tex;
 }
 
-function GarmentMaterial({ g }: { g: SceneGarment }) {
+function GarmentMaterial({ g, cut }: { g: SceneGarment; cut?: THREE.Texture }) {
   const tex = useGarmentTexture(g);
   return (
     <meshStandardMaterial
-      key={tex ? "tex" : "color"}
+      key={`${tex ? "tex" : "color"}-${cut ? cut.uuid : ""}`}
       map={tex}
+      alphaMap={cut ?? null}
+      alphaTest={cut ? 0.5 : 0}
       color={tex ? "#ffffff" : g.hex}
-      roughness={0.86}
+      roughness={g.spec.style?.fabric === "satin" ? 0.36 : 0.86}
       side={THREE.DoubleSide}
       polygonOffset
       polygonOffsetFactor={-1}
@@ -52,9 +56,10 @@ function GarmentMaterial({ g }: { g: SceneGarment }) {
 }
 
 /** Capa transparente de detalles (costuras, botones, bolsillos…) sobre la misma malla de la prenda. */
-function DetailMaterial({ map }: { map: THREE.Texture }) {
+function DetailMaterial({ map, cut }: { map: THREE.Texture; cut?: THREE.Texture }) {
   return (
-    <meshStandardMaterial map={map} transparent depthWrite={false} roughness={0.8} side={THREE.DoubleSide}
+    <meshStandardMaterial key={cut?.uuid ?? "full"} map={map} alphaMap={cut ?? null} transparent depthWrite={false} roughness={0.8}
+      side={THREE.DoubleSide}
       polygonOffset polygonOffsetFactor={-2} />
   );
 }
@@ -199,8 +204,8 @@ function Mannequin({ A, body, face, garments }: { A: HumanAssets; body: Body; fa
         const d = details[k];
         return (
           <group key={`${o.spec.kind}-${o.spec.name}`}>
-            {o.torso && <mesh geometry={o.torso}><GarmentMaterial g={g} /></mesh>}
-            {o.torso && d?.torso && <mesh geometry={o.torso}><DetailMaterial map={d.torso} /></mesh>}
+            {o.torso && <mesh geometry={o.torso}><GarmentMaterial g={g} cut={d?.cut} /></mesh>}
+            {o.torso && d?.torso && <mesh geometry={o.torso}><DetailMaterial map={d.torso} cut={d.cut} /></mesh>}
             {[1, -1].map((side) => (
               <group key={side} scale={[side, 1, 1]}>
                 {o.leg && <mesh geometry={o.leg}><GarmentMaterial g={g} /></mesh>}

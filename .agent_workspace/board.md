@@ -81,3 +81,8 @@
 - Web `components/chat/chat-widget.tsx` en el layout: sugerencias, Esc cierra, link wa.me con la consulta. Número en `WHATSAPP_NUMBER` (API) y `SITE.whatsapp`.
 - Bug encontrado y corregido: `useEffect(() => el.scrollIntoView())` devolvía una promesa en Chrome nuevo → React lo trataba como cleanup ("destroy is not a function") y tumbaba la página. Regla: efectos siempre con llaves `{ ... }` salvo que devuelvan una función.
 - CatVTON (prueba local, fuera del repo, `~/ia/catvton`): ~33 s/imagen y 4,3 GB VRAM en la RTX 4060. Ver resumen en docs/decisiones/003-avatar.md.
+
+## 2026-10-24 — Estilo de cada vestido + comprar desde el probador
+- `Product.style` (JSON, migración 3a430a428f9f): `sleeves` straps|tank|sleeveless|short|long, `neckline` round|v|collar, `slit`, `fabric` satin. Los 6 vestidos demo lo tienen en `STYLES` (seed_demo.py); el panel de socia todavía no lo edita.
+- `garmentCut` (details.ts) arma un alphaMap del torso: escote V/redondo, tirantes que suben a |x| fijo hasta pasar el hombro (medido sobre la malla con `reachU`), sisas de vestido sin mangas y abertura de la falda. `dressDetails` pespuntea esos bordes; `collar` = camisero con botonera. Satén: color liso con roughness 0.36 (muestrear la foto copiaba los pliegues).
+- Probador: por prenda "Agregar talla X a la bolsa" → "En tu bolsa · Ir a pagar"; "Agregar todo y pagar" si hay más de una; tallas agotadas tachadas. Ficha: si la talla recomendada está agotada lo dice en vez de "Elegirla".

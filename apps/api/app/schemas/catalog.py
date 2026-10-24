@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, computed_field
 
@@ -69,6 +70,14 @@ class ProductCard(BaseModel):
         return _discount(self.price, self.compare_at_price)
 
 
+class ProductStyle(BaseModel):
+    # straps = tirantes finos; tank = tirante ancho; sleeveless = sin mangas, con los hombros cubiertos
+    sleeves: Literal["straps", "tank", "sleeveless", "short", "long"] | None = None
+    neckline: Literal["round", "v", "collar"] | None = None
+    slit: bool = False
+    fabric: Literal["satin"] | None = None
+
+
 class ProductDetail(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -84,6 +93,7 @@ class ProductDetail(BaseModel):
     breadcrumb: list[CategoryRef] = []
     images: list[ImageOut]
     variants: list[VariantOut]
+    style: ProductStyle | None = None
 
     @computed_field
     @property

@@ -35,6 +35,16 @@ SEED = (Path(os.environ["SEED_DIR"]) if "SEED_DIR" in os.environ
         else Path(__file__).resolve().parents[3] / "assets" / "seed" / "products")
 DEMO_PASSWORD = "Socio12345"
 
+# Cómo es cada prenda en su foto (lo que el nombre no dice), para dibujarla igual en el probador
+STYLES = {
+    "px7000906": {"sleeves": "straps", "neckline": "v", "fabric": "satin"},  # vestido negro de tirantes
+    "px1373891": {"sleeves": "tank", "neckline": "round", "slit": True},  # vestido largo blanco
+    "px3212283": {"sleeves": "tank", "neckline": "round"},
+    "px1200115": {"sleeves": "sleeveless", "neckline": "round"},
+    "px2644398": {"sleeves": "long", "neckline": "collar"},  # vestido camisero
+    "px5660012": {"sleeves": "straps", "neckline": "v", "fabric": "satin", "slit": True},  # satén con abertura
+}
+
 # Socio simulado: una dueña de tienda de ropa con todo el catálogo de prueba
 PARTNER = {"business_name": "Tienda Demo", "slug": "tienda-demo", "contact": "Dueña de prueba",
            "email": "socia@tiendademo.pe", "ruc": "20612345671", "commission_rate": Decimal("15")}
@@ -288,6 +298,8 @@ async def seed_demo() -> None:
             if existing:
                 products_by_key[key] = existing
                 await db.refresh(existing, ["images"])
+                if existing.style is None and key in STYLES:
+                    existing.style = STYLES[key]
                 continue
 
             price, compare = price_for(kind, key)
@@ -296,7 +308,7 @@ async def seed_demo() -> None:
             product = Product(
                 partner=partner, category_id=cats[cat_slug].id, name=name, slug=slug,
                 description=KINDS[kind][7], material=KINDS[kind][6], price=price, compare_at_price=compare,
-                status=ProductStatus.approved,
+                status=ProductStatus.approved, style=STYLES.get(key),
             )
             # Las fotos de Pixabay (más limpias) quedan como "Novedades"; las de Wikimedia, más antiguas
             older = timedelta() if item["license"].startswith("Pixabay") else timedelta(days=60)

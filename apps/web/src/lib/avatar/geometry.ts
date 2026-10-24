@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Body } from "./body";
-import { DRAPE, type GarmentKind, type Sleeve } from "./fit";
+import { DRAPE, type GarmentKind, type GarmentStyle, type Sleeve } from "./fit";
 import { convexHull, jointOf, LABEL, type HumanAssets, type Shape } from "./human";
 
 const CM = 0.01;
@@ -282,6 +282,7 @@ export type GarmentSpec = {
   name: string;
   bra?: boolean; // sostén: solo la banda del busto, sin hombros (ropa interior base)
   brief?: boolean; // trusa: tiro bajo, de la cadera a la entrepierna
+  style?: GarmentStyle; // tirantes, escote, abertura, satén (el recorte lo hace details.ts)
 };
 
 /** Contorno (cm) del tronco ya ocupado por prendas interiores, para que las capas no se crucen. */
@@ -333,7 +334,7 @@ function sleeveEnd(rig: Rig, g: GarmentSpec, body: Body) {
   if (g.m.manga) return -Math.min(g.m.manga * CM + drop - 0.04, rig.armLen - 0.01);
   if (g.sleeve === "short") {
     // ~14 cm desde la articulación del hombro para un largo de 70 cm; tallas más largas, mangas más largas
-    const len = (14 * (g.m.largo ?? 70)) / 70;
+    const len = (14 * (g.kind === "dress" ? 70 : g.m.largo ?? 70)) / 70; // el largo de un vestido no alarga la manga
     return -Math.min(len * CM * (rig.H / 1.65) + drop, rig.armLen * 0.6);
   }
   return -rig.armLen + 0.02 - Math.min(drop, 0.02);
@@ -404,17 +405,19 @@ function topGarment(rig: Rig, g: GarmentSpec, layer: Layer, ease: number, legs: 
   };
   const torso = loft(range(hem, top, 70), ringAt);
 
-  let sleeve: THREE.BufferGeometry | undefined;
-  if (g.sleeve !== "none") {
-    const end = sleeveEnd(rig, g, body);
-    // Manga más ancha cuanto más grande es la talla respecto al cuerpo
-    const loose = Math.min(Math.max(chestC / body.chest, 1.12), 1.5) * (g.kind === "jacket" ? 1.1 : 1);
-    sleeve = loft(range(end, 0.03, 30), (y) => {
-      const r = rig.arm.at(y);
-      return scaleTo(r, circOf(r) * loose + 1.5);
-    });
-  }
+  const sleeve = sleeveMesh(rig, g, body, chestC);
   return { torso, sleeve, layer: (y) => (y >= hem && y <= top ? circOf(ringAt(y)) : layer(y)) };
+}
+
+function sleeveMesh(rig: Rig, g: GarmentSpec, body: Body, chestC: number): THREE.BufferGeometry | undefined {
+  if (g.sleeve === "none") return undefined;
+  const end = sleeveEnd(rig, g, body);
+  // Manga más ancha cuanto más grande es la talla respecto al cuerpo
+  const loose = Math.min(Math.max(chestC / body.chest, 1.12), 1.5) * (g.kind === "jacket" ? 1.1 : 1);
+  return loft(range(end, 0.03, 30), (y) => {
+    const r = rig.arm.at(y);
+    return scaleTo(r, circOf(r) * loose + 1.5);
+  });
 }
 
 function pantsGarment(rig: Rig, g: GarmentSpec, inner: Layer, body: Body): GarmentMeshes {
@@ -508,7 +511,8 @@ function dressGarment(rig: Rig, g: GarmentSpec, body: Body): GarmentMeshes {
     return scaleTo(r, Math.max(t, circOf(r) + 1.5));
   };
   const torso = loft(range(hem, top, 90), ringAt);
-  return { torso, layer: (y) => (y >= hem ? circOf(ringAt(y)) : 0) };
+  // Vestido con mangas (camisero, de manga corta…); los de tirantes se recortan con alphaMap (details.ts)
+  return { torso, sleeve: sleeveMesh(rig, g, body, chestC), layer: (y) => (y >= hem ? circOf(ringAt(y)) : 0) };
 }
 
 /**

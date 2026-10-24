@@ -11,7 +11,7 @@ import { Notice } from "@/components/auth/form-ui";
 import type { SceneGarment, View } from "@/components/avatar/avatar-scene";
 import { track } from "@/lib/analytics";
 import { api, ApiError } from "@/lib/api";
-import { addToCart, useCart } from "@/lib/cart";
+import { addToCart, getCart, removeFromCart, useCart, type CartItem } from "@/lib/cart";
 import {
   DEFAULT_HEIGHT, defaultBody, estimateBody, HAIR_COLORS, MEASURE_LIMITS, SKIN_TONES, withHeight,
   type Body, type Build, type HairStyle, type Sex,
@@ -33,16 +33,37 @@ const AvatarScene = dynamic(() => import("@/components/avatar/avatar-scene"), {
 type Tab = "cuerpo" | "rostro" | "ropa";
 type Worn = { item: OutfitItem; product: ProductDetail; kind: GarmentKind };
 
-/** Variante de la talla elegida (del primer color, como la que se ve en el avatar). */
+/** Variante de la talla elegida: la del primer color con stock (es la que se ve en el avatar). */
 function wornVariant(w: Worn) {
-  return w.product.variants.find((v) => v.size === w.item.size) ?? w.product.variants[0];
+  const same = w.product.variants.filter((v) => v.size === w.item.size);
+  return same.find((v) => v.stock > 0) ?? same[0] ?? w.product.variants[0];
 }
 
-function addWornToCart(w: Worn): boolean {
+/** Talla para probarse: la pedida si hay stock; si no, la recomendada entre las disponibles. */
+function pickSize(body: Body, kind: GarmentKind, variants: ProductDetail["variants"], wanted?: string | null) {
+  const available = variants.filter((v) => v.stock > 0);
+  if (wanted && available.some((v) => v.size === wanted)) return wanted;
+  return recommendSize(body, kind, available.length ? available : variants);
+}
+
+/** Otras tallas de la misma prenda que ya están en la bolsa. */
+const otherSizesInBag = (w: Worn, cart: CartItem[], variantId: number) =>
+  cart.filter((x) => x.slug === w.product.slug && x.variantId !== variantId);
+
+/**
+ * Pone en la bolsa la talla que se está probando. Si ya está, no suma otra (la cantidad se cambia en la bolsa).
+ * `replace`: quita las otras tallas de la misma prenda (el cliente cambió de talla en el probador).
+ */
+function addWornToCart(w: Worn, replace = false): boolean {
   const v = wornVariant(w);
   if (!v || v.stock === 0) return false;
+  const cart = getCart();
+  if (cart.some((x) => x.variantId === v.id)) return true;
+  const others = replace ? otherSizesInBag(w, cart, v.id) : [];
+  others.forEach((x) => removeFromCart(x.variantId));
   addToCart({ variantId: v.id, slug: w.product.slug, name: w.product.name, brand: w.product.partner.business_name,
-    size: v.size, color: v.color_name, price: w.product.price, image: w.product.images[0]?.url ?? null, stock: v.stock });
+    size: v.size, color: v.color_name, price: w.product.price, image: w.product.images[0]?.url ?? null, stock: v.stock },
+  Math.max(1, ...others.map((x) => x.quantity)));
   return true;
 }
 
@@ -270,7 +291,7 @@ export function Probador() {
         const p = await api<ProductDetail>(`/products/${encodeURIComponent(it.slug)}`).catch(() => null);
         const kind = garmentKind(p?.category.garment_template);
         if (!p || !kind || loadedItems.some((w) => conflicts(w.kind, kind))) continue;
-        loadedItems.push({ item: { slug: it.slug, size: it.size ?? recommendSize(b, kind, p.variants) }, product: p, kind });
+        loadedItems.push({ item: { slug: it.slug, size: pickSize(b, kind, p.variants, it.size) }, product: p, kind });
       }
       if (!alive) return;
       setWorn(loadedItems);
@@ -291,8 +312,7 @@ export function Probador() {
   }, []);
 
   const garments: SceneGarment[] = useMemo(() => worn.map((w) => {
-    const variants = w.product.variants;
-    const v = variants.find((x) => x.size === w.item.size) ?? variants[0];
+    const v = wornVariant(w);
     const front = w.product.images.find((i) => i.view === "front" || i.view === "model") ?? w.product.images[0];
     return {
       spec: { kind: w.kind, sleeve: sleeveFor(w.product.category.garment_template, w.product.name, w.product.style),
@@ -315,7 +335,7 @@ export function Probador() {
     const p = await api<ProductDetail>(`/products/${encodeURIComponent(slug)}`).catch(() => null);
     const kind = garmentKind(p?.category.garment_template);
     if (!p || !kind) return;
-    const size = recommendSize(body, kind, p.variants);
+    const size = pickSize(body, kind, p.variants);
     track("tryon_add", { product: slug, label: size ?? undefined });
     setWornItems([{ item: { slug, size }, product: p, kind },
       ...worn.filter((w) => !conflicts(w.kind, kind))]);
@@ -697,13 +717,13 @@ export function Probador() {
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {sizes.map((v) => (
-                        <button key={v.size} type="button" aria-pressed={v.size === current?.size}
+                        <button key={v.size} type="button" aria-pressed={v.size === current?.size} disabled={sizeStock(w, v.size) === 0}
                           onClick={() => {
                             track("tryon_add", { product: w.item.slug, label: v.size });
                             setWornItems(worn.map((x) => (x === w ? { ...x, item: { ...x.item, size: v.size } } : x)));
                           }}
-                          title={sizeStock(w, v.size) === 0 ? "Agotada: puedes probártela, pero no comprarla" : undefined}
-                          className={`relative min-w-10 rounded-lg px-2.5 py-1.5 text-sm font-semibold ring-1 ${sizeStock(w, v.size) === 0 ? "line-through decoration-2" : ""} ${v.size === current?.size ? "bg-ink text-white ring-ink" : "ring-line hover:ring-ink"}`}>
+                          title={sizeStock(w, v.size) === 0 ? "Talla agotada" : undefined}
+                          className={`relative min-w-10 rounded-lg px-2.5 py-1.5 text-sm font-semibold ring-1 disabled:cursor-not-allowed disabled:bg-paper disabled:text-muted disabled:line-through disabled:decoration-2 ${v.size === current?.size ? "bg-ink text-white ring-ink" : "ring-line hover:ring-ink disabled:hover:ring-line"}`}>
                           {v.size}
                           {v.size === rec && <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-fucsia ring-2 ring-surface" title="Tu talla recomendada" />}
                         </button>
@@ -711,7 +731,11 @@ export function Probador() {
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                       <FitChip fit={fit} />
-                      {rec && <span className="text-muted">Tu talla recomendada: <b className="text-ink">{rec}</b></span>}
+                      {rec && (
+                        <span className="text-muted">
+                          Tu talla recomendada: <b className="text-ink">{rec}</b>{sizeStock(w, rec) === 0 && " (agotada)"}
+                        </span>
+                      )}
                     </div>
                     <BagButton w={w} />
                     {fit.details.length > 1 && (
@@ -766,30 +790,48 @@ function sizeStock(w: Worn, size: string): number {
 function BagButton({ w }: { w: Worn }) {
   const cart = useCart();
   const v = wornVariant(w);
-  const inBag = !!v && cart.some((x) => x.variantId === v.id);
   if (!v) return null;
   if (v.stock === 0) {
-    return <p className="mt-3 text-sm font-semibold text-muted">Talla {v.size} agotada: elige otra para comprarla.</p>;
+    return <p className="mt-3 text-sm font-semibold text-muted">Agotada en todas las tallas.</p>;
+  }
+  if (cart.some((x) => x.variantId === v.id)) {
+    return (
+      <Link href="/carrito" className="mt-3 flex w-fit items-center gap-1.5 text-sm font-semibold text-emerald-800">
+        <Check size={16} /> Talla {v.size} en tu bolsa · <span className="underline">Ir a pagar</span>
+      </Link>
+    );
+  }
+  const others = otherSizesInBag(w, cart, v.id);
+  const primary = "flex items-center gap-2 rounded-full bg-fucsia px-4 py-2 text-sm font-bold text-white hover:bg-fucsia-dark";
+  if (others.length) {
+    return (
+      <div className="mt-3 space-y-2">
+        <p className="text-sm">En tu bolsa ya tienes la talla <b>{others.map((x) => x.size).join(" y ")}</b>.</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => addWornToCart(w, true)} className={primary}>
+            <ShoppingBag size={16} /> Cambiar a talla {v.size}
+          </button>
+          <button type="button" onClick={() => addWornToCart(w)}
+            className="rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-line hover:ring-ink">
+            Llevar las dos
+          </button>
+        </div>
+      </div>
+    );
   }
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-3">
-      <button type="button" onClick={() => addWornToCart(w)}
-        className="flex items-center gap-2 rounded-full bg-fucsia px-4 py-2 text-sm font-bold text-white hover:bg-fucsia-dark">
-        <ShoppingBag size={16} /> {inBag ? "Agregar otra" : `Agregar talla ${v.size} a la bolsa`}
-      </button>
-      {inBag && (
-        <Link href="/carrito" className="flex items-center gap-1 text-sm font-semibold text-emerald-800">
-          <Check size={16} /> En tu bolsa · <span className="underline">Ir a pagar</span>
-        </Link>
-      )}
-    </div>
+    <button type="button" onClick={() => addWornToCart(w)} className={`mt-3 ${primary}`}>
+      <ShoppingBag size={16} /> Agregar talla {v.size} a la bolsa
+    </button>
   );
 }
 
 /** Todo el outfit a la bolsa de una vez. */
 function BuyAll({ worn }: { worn: Worn[] }) {
   const router = useRouter();
+  const cart = useCart();
   const available = worn.filter((w) => (wornVariant(w)?.stock ?? 0) > 0);
+  const missing = available.filter((w) => !cart.some((x) => x.variantId === wornVariant(w)?.id));
   const total = available.reduce((n, w) => n + Number(w.product.price), 0);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink p-4 text-white">
@@ -798,9 +840,10 @@ function BuyAll({ worn }: { worn: Worn[] }) {
         {available.length < worn.length && <span className="opacity-75">Sin las tallas agotadas</span>}
       </p>
       <button type="button" disabled={!available.length}
-        onClick={() => { available.forEach(addWornToCart); router.push("/carrito"); }}
+        // Lo que se ve en el avatar es lo que se compra: si había otra talla de la misma prenda, se cambia
+        onClick={() => { missing.forEach((w) => addWornToCart(w, true)); router.push("/carrito"); }}
         className="rounded-full bg-fucsia px-5 py-2.5 font-bold hover:bg-fucsia-dark disabled:opacity-50">
-        Agregar todo y pagar
+        {missing.length ? "Agregar todo y pagar" : "Ir a pagar"}
       </button>
     </div>
   );

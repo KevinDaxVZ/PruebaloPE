@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 EventName = Literal[
     "page_view", "product_view", "search", "tryon_open", "tryon_add", "size_advice",
-    "add_to_cart", "begin_checkout", "purchase", "signup", "login",
+    "add_to_cart", "begin_checkout", "purchase", "signup", "login", "closet_add", "share_outfit", "stock_alert",
 ]
 
 

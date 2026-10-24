@@ -75,6 +75,7 @@ async def list_products(
     db: DB,
     category: str | None = None,
     q: Annotated[str | None, Query(max_length=100)] = None,
+    store: str | None = None,  # slug de la socia: página de la tienda (las facetas también son solo suyas)
     sizes: Annotated[list[str], Query()] = [],  # noqa: B006
     colors: Annotated[list[str], Query()] = [],  # noqa: B006
     brands: Annotated[list[str], Query()] = [],  # noqa: B006
@@ -93,6 +94,8 @@ async def list_products(
         subs = await db.scalars(select(Category).where(Category.parent_id == cat.id, Category.is_active.is_(True))
                                 .order_by(Category.position))
         subcategories = [CategoryRef.model_validate(c) for c in subs]
+    if store:
+        base = base.where(Partner.slug == store)
     if q:
         like = f"%{q.strip()}%"
         base = base.where(or_(Product.name.ilike(like), Product.description.ilike(like),
@@ -250,8 +253,16 @@ async def recommendations(
         complements = _interleave(await db.scalars(others(Product.category_id.in_(leaves)).order_by(
             (func.coalesce(Product.compare_at_price, Product.price) - Product.price).desc(),
             Product.created_at.desc(), Product.id).limit(limit * 6)), limit)
-    similar = list(await db.scalars(others(Product.category_id == first.category_id)
-                                    .order_by(func.abs(Product.price - first.price), Product.id).limit(limit)))
+    closest = (func.abs(Product.price - first.price), Product.id)
+    similar = list(await db.scalars(others(Product.category_id == first.category_id).order_by(*closest).limit(limit)))
+    slot = SLOT.get(first.category.garment_template or "")
+    if len(similar) < limit and slot:
+        # Categoría con pocas prendas: se completa con el mismo tipo (polos ↔ camisas) de la misma sección
+        same_slot = [c.id for c in cats.values() if c.garment_template and SLOT[c.garment_template] == slot
+                     and root(c).id == root(first.category).id and c.id != first.category_id]
+        if same_slot:
+            similar += await db.scalars(others(Product.category_id.in_(same_slot)).order_by(*closest)
+                                        .limit(limit - len(similar)))
     # De la tienda, lo que no salió arriba (si no, con una sola socia se repite todo)
     shown = [p.id for p in complements + similar]
     store = _interleave(await db.scalars(others(Product.partner_id == first.partner_id, Product.id.not_in(shown))

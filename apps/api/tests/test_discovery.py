@@ -76,7 +76,9 @@ async def test_store_page_is_public_but_hides_suspended(client, shop, session_fa
     assert d["business_name"] == "Tienda Demo"
     assert d["product_count"] == 4
     assert "ruc" not in d and "commission_rate" not in d
-    assert (await client.get("/products", params={"brands": "tienda-demo"})).json()["total"] == 4
+    d = (await client.get("/products", params={"store": "otra"})).json()
+    assert d["total"] == 3
+    assert [b["value"] for b in d["brands"]] == ["otra"]  # facetas solo de esa tienda
 
     async with session_factory() as db:
         p = await db.scalar(select(Partner).where(Partner.slug == "otra"))
@@ -99,6 +101,7 @@ async def test_recommendations_for_an_outfit_skip_taken_slots(client, shop):
     comp = {p["slug"] for p in d["complements"]}
     assert comp == {"jean-azul", "casaca-beige"}  # ya tiene polo y zapatillas; vestido choca con el polo
     assert all(p["slug"] not in ("polo-blanco", "zapatilla-roja") for lst in d.values() for p in lst)
+    assert d["similar"] == []  # único polo y no hay camisas: no se rellena con otra cosa
     assert (await client.get("/recommendations", params={"slugs": ["no-existe"]})).json()["similar"] == []
 
 

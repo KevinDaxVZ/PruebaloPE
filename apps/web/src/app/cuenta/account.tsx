@@ -52,8 +52,22 @@ function Profile() {
         </button>
       </div>
 
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <Link href="/cuenta/pedidos" className="block rounded-2xl bg-surface p-5 font-semibold ring-1 ring-line hover:ring-ink">
+          Mis pedidos
+        </Link>
+        {user.role === "partner" && (
+          <Link href="/socio/pedidos" className="block rounded-2xl bg-ink p-5 font-semibold text-white">
+            Pedidos de mi tienda
+          </Link>
+        )}
+      </div>
+
       {user.role === "admin" && (
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <Link href="/admin/pedidos" className="block rounded-2xl bg-ink p-5 font-semibold text-white">
+            Pedidos y comisiones
+          </Link>
           <Link href="/admin/socios" className="block rounded-2xl bg-ink p-5 font-semibold text-white">
             Administrar socios
           </Link>

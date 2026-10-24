@@ -1,3 +1,4 @@
+from decimal import Decimal
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -37,6 +38,16 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_tls: bool = False
     mail_from: str = "Tienda <no-reply@tienda.local>"
+
+    # Mercado Pago (Checkout Pro). Sin token, en desarrollo el pago se simula desde /pedido/resultado
+    mp_access_token: str = ""
+    mp_webhook_secret: str = ""  # "Clave secreta" de Webhooks en el panel de MP: valida x-signature
+    order_minutes_to_pay: int = 30  # luego el pedido vence y su stock se libera
+
+    # Envío: tarifa fija por paquete (cada socia envía el suyo), en soles
+    shipping_lima: Decimal = Decimal("10.00")  # Lima Metropolitana y Callao
+    shipping_province: Decimal = Decimal("18.00")
+    free_shipping_lima_from: Decimal = Decimal("149.00")  # paquete desde este monto: gratis en Lima; 0 = nunca
 
     @property
     def is_production(self) -> bool:

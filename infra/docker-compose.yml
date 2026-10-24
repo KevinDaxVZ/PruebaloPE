@@ -44,6 +44,11 @@ services:
       SMTP_TLS: ${SMTP_TLS}
       MAIL_FROM: ${MAIL_FROM}
       REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-true}
+      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN}
+      MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET}
+      SHIPPING_LIMA: ${SHIPPING_LIMA:-10.00}
+      SHIPPING_PROVINCE: ${SHIPPING_PROVINCE:-18.00}
+      FREE_SHIPPING_LIMA_FROM: ${FREE_SHIPPING_LIMA_FROM:-149.00}
       SEED_DIR: /seed
     volumes:
       - media:/app/media         # fotos de productos (públicas)

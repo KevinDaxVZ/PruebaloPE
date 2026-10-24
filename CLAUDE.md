@@ -19,6 +19,8 @@ cd apps/web && pnpm build && pnpm start -p 3000   # o pnpm dev
 - Reiniciar la web: matar el PID de `ss -ltnp | grep :3000`. **Nunca** `pkill -f "next start"` (mata la shell).
 - Tras reiniciar la laptop hay que volver a levantar BD, API y web.
 - Cuentas de prueba: admin `admin@vestidor.pe`, socia `socia@tiendademo.pe` (contraseñas en board.md / preguntar).
+- Pagos: sin `MP_ACCESS_TOKEN` en `apps/api/.env`, la compra se completa con "Simular pago aprobado" en
+  `/pedido/resultado`. Con credenciales de prueba de MP se paga en el sandbox (ver docs/decisiones/002-pagos.md).
 
 ## Verificar antes de dar algo por hecho
 ```bash

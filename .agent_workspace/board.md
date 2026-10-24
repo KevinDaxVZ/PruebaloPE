@@ -67,3 +67,11 @@
 - Zapatilla: `shoeGeometry` ahora es una horma paramétrica (puntera redonda, cuello al tobillo, suela 2,6 cm que sobresale con banda oscura, cordonera, cordones, talonera). Capellada con el color de la variante (salvo estampadas).
 - Detalles por tipo de prenda: `lib/avatar/details.ts` dibuja en una capa transparente (UV en metros) cuellos, botoneras, cierres, solapas, bolsillos, canesú, pretinas con pasadores, bragueta, bolsillos traseros, pliegues, puños y pespuntes (mostaza en denim). Se elige por tipo y nombre (camisa, chompa, denim, blazer, plisada/tableada…).
 - Fix: `draped()` solo hasta 12 cm sobre la cintura (antes hacía embudo en el cuello de casacas sobre polos); la prenda de arriba se abre desde media altura cintura-pecho (sin escalón sobre faldas con vuelo).
+
+## 2026-10-24 — Compra: bolsa, checkout con Mercado Pago y seguimiento
+- API: modelos `Order` (1 pago) → `Package` (1 por socia, con estado y seguimiento) → `OrderItem` (copia del producto) + `OrderEvent` (línea de tiempo) + `Address` (última dirección). Migración b1da0555f223.
+- `app/services/orders.py`: zona/envío, reserva y liberación de stock, vencimiento (30 min), `apply_payment` idempotente. `app/services/payments.py`: REST de MP (preferencia, consulta de pago, firma del webhook).
+- Rutas: `POST /orders`, `GET /orders[/{code}]`, `POST /orders/{code}/confirm`, `POST /payments/webhook`, `GET|POST /partner/orders`, `GET /admin/orders`, `POST /dev/orders/{code}/pay` (pago simulado sin credenciales).
+- Web: `lib/cart.ts` (localStorage + contador), `/carrito`, `/checkout`, `/pedido/resultado`, `/cuenta/pedidos[/code]` (línea de tiempo), `/socio` + `/socio/pedidos` (preparar, enviar con Shalom/Olva + código, entregado), `/admin/pedidos`.
+- Correos: pago recibido (cliente), pedido nuevo (socia), en camino con código (cliente).
+- Visto una vez y no reproducible (4 intentos): React #130 en producción al pasar de cerrar sesión → login de socia → /socio/pedidos. Si vuelve, mirar en `pnpm dev`.

@@ -47,7 +47,9 @@ async function Product({ params }: PageProps<"/p/[slug]">) {
             )}
           </p>
           <div className="mt-8">
-            <BuyBox slug={product.slug} variants={product.variants} template={product.category.garment_template ?? null} />
+            <BuyBox slug={product.slug} variants={product.variants} template={product.category.garment_template ?? null}
+              item={{ name: product.name, brand: product.partner.business_name, price: product.price,
+                image: product.images[0]?.url ?? null }} />
           </div>
           <section className="mt-8 border-t border-line pt-6">
             <h2 className="font-bold">Descripción</h2>

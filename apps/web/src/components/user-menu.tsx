@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { CircleUserRound, ShoppingBag } from "lucide-react";
+import { cartCount, useCart } from "@/lib/cart";
 import { useSession } from "./auth/session-provider";
 
 export function UserMenu() {
   const { user, loading } = useSession();
+  const count = cartCount(useCart());
 
   return (
     <div className="flex items-center gap-1 sm:gap-3">
@@ -32,10 +34,15 @@ export function UserMenu() {
       </Link>
       <Link
         href="/carrito"
-        aria-label="Carrito"
+        aria-label={count ? `Bolsa de compras, ${count} ${count === 1 ? "prenda" : "prendas"}` : "Bolsa de compras"}
         className="relative rounded-full p-2 hover:bg-white/10"
       >
         <ShoppingBag size={24} strokeWidth={1.75} />
+        {count > 0 && (
+          <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-fucsia px-1 text-[11px] font-bold leading-5 text-white">
+            {count}
+          </span>
+        )}
       </Link>
     </div>
   );

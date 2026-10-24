@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Shirt } from "lucide-react";
+import { Check, Shirt } from "lucide-react";
 import { evaluateFit, garmentKind, recommendSize, type Fit } from "@/lib/avatar/fit";
 import { useSession } from "@/components/auth/session-provider";
 import { activeProfileId, loadProfiles, type Profile } from "@/lib/avatar/store";
+import { addToCart } from "@/lib/cart";
 import type { Variant } from "@/lib/catalog";
 
 const LABELS: Record<string, string> = {
@@ -13,12 +14,17 @@ const LABELS: Record<string, string> = {
   tiro: "Tiro", largo_pie: "Largo del pie", contorno_cabeza_min: "Cabeza mín.", contorno_cabeza_max: "Cabeza máx.",
 };
 
-export function BuyBox({ slug, variants, template }: { slug: string; variants: Variant[]; template: string | null }) {
+type Item = { name: string; brand: string; price: string; image: string | null };
+
+export function BuyBox({ slug, variants, template, item }: {
+  slug: string; variants: Variant[]; template: string | null; item: Item;
+}) {
   const colors = useMemo(() => [...new Map(variants.map((v) => [v.color_name, v.color_hex])).entries()], [variants]);
   const [color, setColor] = useState(colors[0]?.[0]);
   const sizes = variants.filter((v) => v.color_name === color);
   const [size, setSize] = useState<string | null>(sizes.length === 1 ? sizes[0].size : null);
   const selected = sizes.find((v) => v.size === size);
+  const [added, setAdded] = useState<number | null>(null); // variante recién agregada
   const measureKeys = Object.keys(sizes[0]?.measurements ?? {});
 
   // Si el cliente ya armó su avatar, le recomendamos la talla; con varios perfiles (p. ej. para regalar), para cada uno
@@ -99,9 +105,22 @@ export function BuyBox({ slug, variants, template }: { slug: string; variants: V
         <Link href={`/probador?probar=${encodeURIComponent(slug)}${size ? `&talla=${encodeURIComponent(size)}` : ""}`} className="flex w-full items-center justify-center gap-2 rounded-full bg-fucsia py-3.5 font-bold text-white hover:bg-fucsia-dark">
           <Shirt size={20} /> Pruébatelo en tu avatar
         </Link>
-        <button type="button" disabled className="w-full rounded-full py-3.5 font-bold ring-1 ring-line text-muted">
-          Agregar a la bolsa (muy pronto)
+        <button type="button" disabled={!selected || selected.stock === 0}
+          onClick={() => {
+            if (!selected) return;
+            addToCart({ variantId: selected.id, slug, name: item.name, brand: item.brand, size: selected.size,
+              color: selected.color_name, price: item.price, image: item.image, stock: selected.stock });
+            setAdded(selected.id);
+          }}
+          className="w-full rounded-full py-3.5 font-bold ring-1 ring-ink hover:bg-ink hover:text-white disabled:text-muted disabled:ring-line disabled:hover:bg-transparent">
+          {selected ? "Agregar a la bolsa" : "Elige tu talla para agregar"}
         </button>
+        {added && added === selected?.id && (
+          <p role="status" className="flex items-center justify-center gap-2 text-sm">
+            <Check size={16} className="text-emerald-700" /> Agregado a tu bolsa.
+            <Link href="/carrito" className="font-semibold text-fucsia underline">Ver bolsa</Link>
+          </p>
+        )}
       </div>
 
       {measureKeys.length > 0 && (

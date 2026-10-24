@@ -84,3 +84,50 @@ async def send_partner_invite(to: str, name: str, business: str, token: str) -> 
                 "empezar a publicar tus prendas.", "Crear contraseña", url),
         f"Hola {name}, crea tu contraseña de socio: {url}",
     )
+
+
+CARRIER_NAMES = {"shalom": "Shalom", "olva": "Olva Courier", "own": "reparto de la tienda", "other": "courier"}
+
+
+def _items_html(items) -> str:
+    rows = "".join(f"<li>{it.quantity} × {it.product_name} ({it.size}, {it.color_name})</li>" for it in items)
+    return f"<ul style='padding-left:18px'>{rows}</ul>"
+
+
+async def send_order_paid(to: str, name: str, order) -> None:
+    url = f"{get_settings().frontend_url}/cuenta/pedidos/{order.code}"
+    items = [it for pkg in order.packages for it in pkg.items]
+    await send_email(
+        to,
+        f"Recibimos tu pago · pedido {order.code}",
+        _layout(f"¡Gracias, {name}!",
+                f"Tu pago de <b>S/ {order.total}</b> fue aprobado. Te avisaremos cuando tu pedido salga."
+                + _items_html(items), "Ver mi pedido", url),
+        f"Hola {name}, recibimos tu pago de S/ {order.total} (pedido {order.code}). Síguelo aquí: {url}",
+    )
+
+
+async def send_new_package(to: str, business: str, order, package) -> None:
+    url = f"{get_settings().frontend_url}/socio/pedidos"
+    await send_email(
+        to,
+        f"Nuevo pedido pagado · {order.code}",
+        _layout(f"Nuevo pedido para {business}",
+                f"Prepara y envía a {order.ship_name} ({order.district}, {order.department}):"
+                + _items_html(package.items), "Ver pedido", url),
+        f"Nuevo pedido pagado {order.code} para {business}. Revísalo aquí: {url}",
+    )
+
+
+async def send_package_shipped(to: str, name: str, order, package) -> None:
+    url = f"{get_settings().frontend_url}/cuenta/pedidos/{order.code}"
+    carrier = CARRIER_NAMES.get(package.carrier or "", "courier")
+    code = f" con el código <b>{package.tracking_code}</b>" if package.tracking_code else ""
+    await send_email(
+        to,
+        f"Tu pedido va en camino · {order.code}",
+        _layout("Tu pedido va en camino", f"{package.partner.business_name} lo envió por {carrier}{code}.",
+                "Seguir mi pedido", url),
+        f"Hola {name}, tu pedido {order.code} va en camino por {carrier}"
+        + (f" (código {package.tracking_code})" if package.tracking_code else "") + f". Síguelo aquí: {url}",
+    )

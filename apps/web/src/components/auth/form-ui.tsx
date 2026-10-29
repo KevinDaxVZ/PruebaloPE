@@ -1,6 +1,7 @@
 "use client";
 
-import type { InputHTMLAttributes, ReactNode } from "react";
+import { useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { Eye, EyeOff } from "lucide-react";
 
 export function AuthCard({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
@@ -13,13 +14,26 @@ export function AuthCard({ title, intro, children }: { title: string; intro?: Re
 }
 
 export function Field({ label, hint, ...props }: { label: string; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
+  // Las contraseñas llevan un ojito para verlas mientras se escriben
+  const [shown, setShown] = useState(false);
+  const secret = props.type === "password";
   return (
     <label className="block">
       <span className="text-sm font-semibold">{label}</span>
-      <input
-        {...props}
-        className="mt-1.5 block w-full rounded-xl border border-line bg-surface px-4 py-3 text-[15px] outline-none focus:border-ink"
-      />
+      <span className="relative mt-1.5 block">
+        <input
+          {...props}
+          type={secret && shown ? "text" : props.type}
+          className={`block w-full rounded-xl border border-line bg-surface px-4 py-3 text-[15px] outline-none focus:border-ink ${secret ? "pr-12" : ""}`}
+        />
+        {secret && (
+          <button type="button" onClick={() => setShown((v) => !v)} aria-pressed={shown}
+            aria-label={shown ? "Ocultar contraseña" : "Mostrar contraseña"} title={shown ? "Ocultar contraseña" : "Mostrar contraseña"}
+            className="absolute inset-y-0 right-1 my-auto grid size-10 place-items-center rounded-lg text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">
+            {shown ? <EyeOff size={20} /> : <Eye size={20} />}
+          </button>
+        )}
+      </span>
       {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
     </label>
   );

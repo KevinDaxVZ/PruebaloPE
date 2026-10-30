@@ -99,7 +99,7 @@
 - Eventos nuevos: `closet_add`, `share_outfit`, `stock_alert` (API y GA4).
 
 ## Nombre: PruébateloPE (2026-10-29)
-- Marca nueva en toda la web y la API (`SITE.name`, logo `pruébatelo` + `PE` fucsia, `app/icon.svg`, `APP_NAME`,
+- Marca nueva en toda la web y la API (`SITE.name`, logo `Pruébatelo` + `PE` fucsia, `app/icon.svg`, `APP_NAME`,
   `MAIL_FROM`, encabezado de los correos, descriptor de Mercado Pago `PRUEBATELOPE`). Correo `hola@pruebatelo.pe`.
 - Claves del navegador `vestidor.*` → `pruebatelo.*` y cookie `pruebatelo_consent`; `lib/legacy-storage.ts` (script en
   `<head>`) migra lo guardado con el nombre anterior.

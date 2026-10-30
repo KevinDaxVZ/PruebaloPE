@@ -1,7 +1,7 @@
 # 010 — Nombre: PruébateloPE
 
 - **Decisión (2026-10-29):** la marca se llama **PruébateloPE** (antes "Vestidor"; en el curso de la UTP, "Smart Dress App").
-  Se escribe *PruébateloPE* en textos, `pruébatelo` + `PE` en fucsia en el logo y `pruebatelope` / `pruebatelo` sin
+  Se escribe *PruébateloPE* en textos, `Pruébatelo` + `PE` en fucsia en el logo y `pruebatelope` / `pruebatelo` sin
   tilde en dominios y redes.
 - **Por qué:** dice lo que hace la web, en peruano suena a "¡pruébatelo, pe!" (cercano, para el público de 18 a 40) y
   conecta con el titular y el botón "Pruébatelo en tu avatar". El "PE" lo hace más distintivo que la frase sola.

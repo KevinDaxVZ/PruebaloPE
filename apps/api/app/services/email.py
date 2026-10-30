@@ -20,7 +20,7 @@ def _layout(title: str, body_html: str, cta_text: str, cta_url: str) -> str:
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 12px">
 <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;padding:32px">
 <tr><td><p style="margin:0 0 24px;font-size:20px;font-weight:800;color:#111">
-pruébatelo<span style="color:#d6246e">PE</span></p>
+Pruébatelo<span style="color:#d6246e">PE</span></p>
 <h1 style="margin:0 0 16px;font-size:22px;color:#111">{title}</h1>
 <div style="font-size:15px;line-height:1.6;color:#333">{body_html}</div>
 <p style="margin:28px 0"><a href="{cta_url}" style="background:#111;color:#fff;text-decoration:none;

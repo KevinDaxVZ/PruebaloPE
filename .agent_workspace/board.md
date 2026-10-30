@@ -105,9 +105,9 @@
   `<head>`) migra lo guardado con el nombre anterior.
 - Cuentas de prueba movidas a `@pruebatelo.pe` (misma contraseña). Motivo y dominios: docs/decisiones/010-nombre.md.
 
-## Modo accesible — clon del curso APF3 (2026-10-29, rama `apf3-accesibilidad`)
-- Este repo es un clon para el curso UTP (RF12–RF14 del Perfil 3, usuario con discapacidad motora); la tienda original no
-  lo tiene. Corre en :3001 con la misma API y BD. Para pasarlo a la tienda: `git pull <este clon> apf3-accesibilidad`.
+## Modo accesible (2026-10-29)
+- Nació en el clon del curso UTP (`~/Desktop/UTP/.../APF3/pruebatelo-apf3`, rama `apf3-accesibilidad`, RF12–RF14 del
+  Perfil 3) y el 30-oct se trajo a la tienda con `git pull --ff-only`.
 - Panel **Accesibilidad** (`components/a11y-panel.tsx`, `<dialog>` modal: atrapa el foco, Esc cierra): texto
   normal/grande/muy grande (font-size del `<html>`), botones de mínimo 44 px, contraste alto y reducir animaciones.
   Se abre desde el ícono del header (en celular desde el menú de categorías) y el pie de página.

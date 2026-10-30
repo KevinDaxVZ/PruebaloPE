@@ -104,3 +104,15 @@
 - Claves del navegador `vestidor.*` → `pruebatelo.*` y cookie `pruebatelo_consent`; `lib/legacy-storage.ts` (script en
   `<head>`) migra lo guardado con el nombre anterior.
 - Cuentas de prueba movidas a `@pruebatelo.pe` (misma contraseña). Motivo y dominios: docs/decisiones/010-nombre.md.
+
+## Modo accesible — clon del curso APF3 (2026-10-29, rama `apf3-accesibilidad`)
+- Este repo es un clon para el curso UTP (RF12–RF14 del Perfil 3, usuario con discapacidad motora); la tienda original no
+  lo tiene. Corre en :3001 con la misma API y BD. Para pasarlo a la tienda: `git pull <este clon> apf3-accesibilidad`.
+- Panel **Accesibilidad** (`components/a11y-panel.tsx`, `<dialog>` modal: atrapa el foco, Esc cierra): texto
+  normal/grande/muy grande (font-size del `<html>`), botones de mínimo 44 px, contraste alto y reducir animaciones.
+  Se abre desde el ícono del header (en celular desde el menú de categorías) y el pie de página.
+- `lib/a11y.ts` guarda `pruebatelo.a11y` y pone `data-texto|controles|contraste|movimiento` en `<html>`;
+  `lib/a11y-script.ts` hace lo mismo en `<head>` antes de pintar (archivo sin React porque lo importa el layout del servidor).
+  Estilos al final de `globals.css`. Sin nada activado la web se ve igual (comparado píxel a píxel en celular).
+- "Saltar al contenido" (primer Tab) → `<main id="contenido">`. En el probador el avatar toma foco y las flechas ← → lo giran.
+- Probado con Playwright: con solo teclado, ficha del polo → talla M (23 Tab) → "Agregar a la bolsa" (28 Tab) → agregado.

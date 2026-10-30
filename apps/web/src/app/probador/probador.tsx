@@ -515,10 +515,19 @@ export function Probador() {
     <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       {/* sin sticky al ampliar: sticky crea un contexto de apilamiento y el encabezado quedaría encima */}
       <section aria-label="Tu avatar" className={expanded ? "min-w-0" : "min-w-0 lg:sticky lg:top-40 lg:self-start"}>
+        {/* foco con Tab y flechas ← → para girar: no hace falta arrastrar (RF14) */}
         <div
-          role={expanded ? "dialog" : undefined}
+          role={expanded ? "dialog" : "group"}
           aria-modal={expanded || undefined}
-          aria-label={expanded ? "Avatar ampliado" : undefined}
+          aria-label={expanded ? "Avatar ampliado" : "Avatar 3D. Usa las flechas izquierda y derecha para girarlo"}
+          aria-keyshortcuts="ArrowLeft ArrowRight"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+            e.preventDefault();
+            const i = VIEWS.findIndex((v) => v.id === view);
+            setView(VIEWS[(i + (e.key === "ArrowRight" ? 1 : VIEWS.length - 1)) % VIEWS.length].id);
+          }}
           className={expanded
             ? "fixed inset-0 z-[60] bg-gradient-to-b from-surface to-[#eef0f4]"
             : "relative h-[62vh] min-h-[440px] overflow-hidden rounded-[2rem] bg-gradient-to-b from-surface to-[#eef0f4] ring-1 ring-line"}>
@@ -539,7 +548,7 @@ export function Probador() {
             </div>
           </div>
           <p className="absolute left-4 top-4 rounded-full bg-surface/90 px-3 py-1 text-xs text-muted ring-1 ring-line">
-            Arrastra para girar
+            Arrastra o usa ← → para girar
           </p>
         </div>
         {!expanded && (

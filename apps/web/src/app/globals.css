@@ -40,3 +40,29 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Modo accesible (panel Accesibilidad, lib/a11y.ts): nada cambia hasta que la persona lo activa */
+html[data-texto="grande"] { font-size: 112.5%; }
+html[data-texto="muy-grande"] { font-size: 125%; }
+
+html[data-controles="grandes"] :is(button, input, select, textarea, summary, [role="tab"], [role="button"]) {
+  min-height: 44px;
+}
+html[data-controles="grandes"] :is(button, [role="button"]) { min-width: 44px; }
+html[data-controles="grandes"] footer li > :is(a, button) { display: inline-block; padding-block: 0.5rem; }
+
+html[data-contraste="alto"] {
+  --paper: #ffffff;
+  --muted: #3b4152;
+  --line: #8b90a0;
+  --fucsia: #ad1858;
+  --fucsia-dark: #8a1146;
+}
+html[data-contraste="alto"] :is(main, footer) a:not([class*="rounded"]) { text-decoration: underline; }
+html[data-contraste="alto"] :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+html[data-movimiento="reducido"] *, html[data-movimiento="reducido"] *::before, html[data-movimiento="reducido"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

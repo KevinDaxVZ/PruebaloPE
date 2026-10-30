@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookOpenText } from "lucide-react";
 import { SITE } from "@/lib/site";
+import { A11yLink } from "./a11y-panel";
 import { CookieSettingsLink } from "./analytics/consent-banner";
 import { Logo } from "./logo";
 
@@ -35,6 +36,7 @@ export function Footer() {
                 </li>
               ))}
               {col.title === "Legal" && <li><CookieSettingsLink /></li>}
+              {col.title === "Compra" && <li><A11yLink /></li>}
             </ul>
           </div>
         ))}

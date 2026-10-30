@@ -5,6 +5,7 @@ import { CircleUserRound, ShoppingBag } from "lucide-react";
 import { Hanger } from "@/components/icons/hanger";
 import { cartCount, useCart } from "@/lib/cart";
 import { useCloset } from "@/lib/closet";
+import { A11yButton } from "./a11y-panel";
 import { useSession } from "./auth/session-provider";
 
 export function UserMenu() {
@@ -14,6 +15,7 @@ export function UserMenu() {
 
   return (
     <div className="flex items-center gap-1 sm:gap-3">
+      <A11yButton />
       <Link
         href={user ? "/cuenta" : "/ingresar"}
         className="flex items-center gap-2 rounded-full px-2 py-2 text-sm hover:bg-white/10 sm:px-3"

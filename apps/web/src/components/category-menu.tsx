@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Menu, X } from "lucide-react";
+import { Accessibility, ChevronRight, Menu, X } from "lucide-react";
+import { openA11yPanel } from "@/lib/a11y";
 import type { Category } from "@/lib/api";
 
 export function CategoryMenu({ categories }: { categories: Category[] }) {
@@ -59,6 +60,13 @@ export function CategoryMenu({ categories }: { categories: Category[] }) {
                     </button>
                   </li>
                 ))}
+                {/* en celular el botón del encabezado no entra: el panel se abre desde aquí */}
+                <li className="mt-2 border-t border-line pt-2 sm:hidden">
+                  <button type="button" onClick={() => { setOpen(false); openA11yPanel(); }}
+                    className="flex w-full items-center gap-2 px-5 py-3 text-left text-[15px] hover:bg-surface">
+                    <Accessibility size={18} /> Accesibilidad
+                  </button>
+                </li>
               </ul>
               {current && (
                 <div className="flex-1 p-6">

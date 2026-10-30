@@ -7,6 +7,7 @@ import { ChatWidget } from "@/components/chat/chat-widget";
 import { SessionProvider } from "@/components/auth/session-provider";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
+import { LEGACY_STORAGE_SCRIPT } from "@/lib/legacy-storage";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
@@ -23,6 +24,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es-PE" className={`${figtree.variable} ${bricolage.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LEGACY_STORAGE_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans">
         <SessionProvider>
           <Header />

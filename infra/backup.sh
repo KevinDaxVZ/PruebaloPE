@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Backup diario: base de datos + fotos (media) + rostros (private), cifrado con BACKUP_PASSPHRASE.
-#   infra/backup.sh                       # crea infra/backups/vestidor-AAAA-MM-DD.tar.gz.gpg
-#   cron:  30 3 * * *  /ruta/infra/backup.sh >> /var/log/vestidor-backup.log 2>&1
-# Si BACKUP_REMOTE tiene un destino rclone (p. ej. r2:vestidor-backups), se copia fuera del servidor.
+#   infra/backup.sh                       # crea infra/backups/pruebatelope-AAAA-MM-DD.tar.gz.gpg
+#   cron:  30 3 * * *  /ruta/infra/backup.sh >> /var/log/pruebatelope-backup.log 2>&1
+# Si BACKUP_REMOTE tiene un destino rclone (p. ej. r2:pruebatelope-backups), se copia fuera del servidor.
 # Restaurar: ver docs/despliegue.md
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -11,7 +11,7 @@ set -a; source .env; set +a
 
 KEEP_DAYS=14
 OUT=backups
-NAME="vestidor-$(date +%F)"
+NAME="pruebatelope-$(date +%F)"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$OUT"
@@ -24,7 +24,7 @@ tar -C "$TMP" -czf - db.dump files.tar |
   gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" -c -o "$OUT/$NAME.tar.gz.gpg"
 chmod 600 "$OUT/$NAME.tar.gz.gpg"
 
-find "$OUT" -name 'vestidor-*.tar.gz.gpg' -mtime +"$KEEP_DAYS" -delete
+find "$OUT" -name 'pruebatelope-*.tar.gz.gpg' -mtime +"$KEEP_DAYS" -delete
 
 if [ -n "${BACKUP_REMOTE:-}" ]; then
   rclone copy "$OUT/$NAME.tar.gz.gpg" "$BACKUP_REMOTE"

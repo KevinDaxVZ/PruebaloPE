@@ -15,8 +15,8 @@ export type CartItem = {
   store?: string; // slug de la socia (link a su tienda en la bolsa)
 };
 
-const KEY = "vestidor.cart";
-const EVENT = "vestidor:cart";
+const KEY = "pruebatelo.cart";
+const EVENT = "pruebatelo:cart";
 export const MAX_PER_ITEM = 10;
 const EMPTY: CartItem[] = [];
 

@@ -4,12 +4,12 @@
 import { api, ApiError } from "@/lib/api";
 import { defaultBody, type Body } from "./body";
 
-const PROFILES_KEY = "vestidor.avatars";
-const ACTIVE_KEY = "vestidor.avatar.active";
-const LEGACY_AVATAR_KEY = "vestidor.avatar"; // versiones con un solo avatar
-const LEGACY_FACE_KEY = "vestidor.face";
-const faceKey = (id: string) => `vestidor.face.${id}`; // solo si el cliente acepta guardarlo en este dispositivo
-const OUTFIT_KEY = "vestidor.outfit";
+const PROFILES_KEY = "pruebatelo.avatars";
+const ACTIVE_KEY = "pruebatelo.avatar.active";
+const LEGACY_AVATAR_KEY = "pruebatelo.avatar"; // versiones con un solo avatar
+const LEGACY_FACE_KEY = "pruebatelo.face";
+const faceKey = (id: string) => `pruebatelo.face.${id}`; // solo si el cliente acepta guardarlo en este dispositivo
+const OUTFIT_KEY = "pruebatelo.outfit";
 
 export const MAX_PROFILES = 6;
 

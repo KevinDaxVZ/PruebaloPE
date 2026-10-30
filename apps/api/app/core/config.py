@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    app_name: str = "Vestidor"  # nombre provisional, igual que apps/web/src/lib/site.ts
+    app_name: str = "PruébateloPE"  # igual que apps/web/src/lib/site.ts
     environment: str = "development"
     database_url: str = "postgresql+asyncpg://tienda:tienda@localhost:5432/tienda"
 
@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_tls: bool = False
-    mail_from: str = "Tienda <no-reply@tienda.local>"
+    mail_from: str = "PruébateloPE <no-reply@pruebatelo.pe>"
 
     # Mercado Pago (Checkout Pro). Sin token, en desarrollo el pago se simula desde /pedido/resultado
     mp_access_token: str = ""

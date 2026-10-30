@@ -86,7 +86,7 @@ LABELS = {"torso": 0, "head": 1, "upperarm": 2, "forearm": 3, "hand": 4, "thigh"
 
 
 def fetch(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "VestidorBuild/0.1"})
+    req = urllib.request.Request(url, headers={"User-Agent": "PruebateloPEBuild/0.1"})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
 

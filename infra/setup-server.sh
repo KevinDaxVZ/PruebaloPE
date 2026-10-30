@@ -23,7 +23,7 @@ chmod 600 "/home/$USER_NAME/.ssh/authorized_keys"
 echo "$USER_NAME ALL=(ALL) NOPASSWD:ALL" > "/etc/sudoers.d/90-$USER_NAME"
 
 # SSH solo con llave y sin root (la llave ya está puesta arriba, así no te quedas fuera)
-cat > /etc/ssh/sshd_config.d/90-vestidor.conf <<'EOF'
+cat > /etc/ssh/sshd_config.d/90-pruebatelope.conf <<'EOF'
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no

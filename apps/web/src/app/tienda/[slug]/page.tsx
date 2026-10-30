@@ -4,11 +4,12 @@ import { Suspense } from "react";
 import { Store } from "lucide-react";
 import { Listing, ListingSkeleton } from "@/components/catalog/listing";
 import { getStore } from "@/lib/catalog";
+import { SITE } from "@/lib/site";
 
 export async function generateMetadata({ params }: PageProps<"/tienda/[slug]">): Promise<Metadata> {
   const store = await getStore((await params).slug).catch(() => null);
   return store
-    ? { title: store.business_name, description: `Todo lo que vende ${store.business_name} en Vestidor.` }
+    ? { title: store.business_name, description: `Todo lo que vende ${store.business_name} en ${SITE.name}.` }
     : { title: "Tienda" };
 }
 
@@ -26,7 +27,7 @@ async function Content({ params, searchParams }: PageProps<"/tienda/[slug]">) {
             {store.business_name.charAt(0)}
           </span>
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-sm opacity-75"><Store size={14} /> Tienda en Vestidor</p>
+            <p className="flex items-center gap-1.5 text-sm opacity-75"><Store size={14} /> Tienda en {SITE.name}</p>
             <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{store.business_name}</h1>
             <p className="mt-1 text-sm opacity-75">
               {store.product_count} {store.product_count === 1 ? "prenda" : "prendas"} · Vende con nosotros desde {since(store.since)}

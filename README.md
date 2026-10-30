@@ -1,7 +1,7 @@
-# Vestidor: tienda de ropa con probador virtual
+# PruébateloPE: tienda de ropa con probador virtual
 
 Marketplace de moda (admin, socios que publican prendas, clientes) con avatar 3D para probarse la ropa.
-Nombre provisional: se cambia en `apps/web/src/lib/site.ts`.
+El nombre se cambia en `apps/web/src/lib/site.ts`, `components/logo.tsx` y `APP_NAME` de la API (ver docs/decisiones/010-nombre.md).
 
 | Carpeta | Qué es |
 |---|---|

@@ -3,7 +3,7 @@ import type { ProductCardData } from "./catalog";
 import { localList } from "./local-list";
 
 const MAX = 12;
-const list = localList<ProductCardData>("vestidor.recent");
+const list = localList<ProductCardData>("pruebatelo.recent");
 
 export const useRecent = list.use;
 

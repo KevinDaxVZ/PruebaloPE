@@ -5,9 +5,9 @@ export const metadata = { title: "Política de cookies" };
 
 const ROWS = [
   ["Necesarias", "access_token, refresh_token", "Mantener tu sesión iniciada de forma segura.", "15 minutos y 30 días"],
-  ["Necesarias", "vestidor_consent", "Recordar tu elección sobre cookies.", "1 año"],
-  ["Necesarias", "Almacenamiento del navegador (vestidor.avatar, vestidor.outfit)", "Guardar tu avatar y las prendas del probador en este dispositivo.", "Hasta que lo borres"],
-  ["Analítica (con permiso)", "vestidor.vid, vestidor.sid", "Contar visitantes y visitas sin repetirlos. Son números al azar, no tu nombre ni tu correo.", "Visitante: hasta que lo borres; visita: hasta cerrar el navegador"],
+  ["Necesarias", "pruebatelo_consent", "Recordar tu elección sobre cookies.", "1 año"],
+  ["Necesarias", "Almacenamiento del navegador (pruebatelo.avatars, pruebatelo.outfit)", "Guardar tu avatar y las prendas del probador en este dispositivo.", "Hasta que lo borres"],
+  ["Analítica (con permiso)", "pruebatelo.vid, pruebatelo.sid", "Contar visitantes y visitas sin repetirlos. Son números al azar, no tu nombre ni tu correo.", "Visitante: hasta que lo borres; visita: hasta cerrar el navegador"],
   ["Analítica (con permiso)", "_ga, _ga_*", "Google Analytics: páginas visitadas, de dónde llegas y tipo de dispositivo.", "Hasta 14 meses"],
   ["Analítica (con permiso)", "_clck, _clsk", "Microsoft Clarity: mapas de calor y grabaciones anónimas de navegación (los campos de texto se ocultan).", "Hasta 1 año"],
 ] as const;

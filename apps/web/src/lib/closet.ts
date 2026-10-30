@@ -5,7 +5,7 @@ import { localList } from "./local-list";
 export type ClosetItem = { slug: string; name: string; image: string | null; template: string | null };
 
 export const MAX_CLOSET = 30;
-const list = localList<ClosetItem>("vestidor.closet");
+const list = localList<ClosetItem>("pruebatelo.closet");
 
 export const getCloset = list.get;
 export const useCloset = list.use;

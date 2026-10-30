@@ -3,9 +3,8 @@ import { SITE } from "@/lib/site";
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <Link href="/" className={`font-display text-2xl font-extrabold tracking-tight ${className}`}>
-      {SITE.name.toLowerCase()}
-      <span className="text-fucsia">.</span>
+    <Link href="/" aria-label={`${SITE.name}, inicio`} className={`font-display text-xl font-extrabold tracking-tight sm:text-2xl ${className}`}>
+      pruébatelo<span className="text-fucsia">PE</span>
     </Link>
   );
 }

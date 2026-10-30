@@ -51,7 +51,7 @@ async def create_preference(order: Order, email: str) -> tuple[str, str]:
         "payer": {"email": email},
         "external_reference": order.code,
         "back_urls": {k: result_url(order.code) for k in ("success", "failure", "pending")},
-        "statement_descriptor": "VESTIDOR",
+        "statement_descriptor": "PRUEBATELOPE",
         # Sin pagos en efectivo/agente: se aprueban días después, cuando el stock reservado ya se liberó
         "payment_methods": {"excluded_payment_types": [{"id": "ticket"}, {"id": "atm"}]},
         "expires": True,

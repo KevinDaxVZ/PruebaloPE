@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SEED = ROOT / "assets" / "seed"
 API = "https://commons.wikimedia.org/w/api.php"
-UA = "VestidorSeed/0.1 (dev seed script; contacto: hola@vestidor.pe)"
+UA = "PruebateloPESeed/0.1 (dev seed script; contacto: hola@pruebatelo.pe)"
 
 # slug de categoría (ver apps/api/app/cli.py) -> búsquedas en Commons
 QUERIES = {

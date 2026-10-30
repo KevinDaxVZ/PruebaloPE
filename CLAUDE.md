@@ -1,5 +1,6 @@
-# Vestidor — guía rápida para entrar al proyecto
+# PruébateloPE — guía rápida para entrar al proyecto
 
+Antes se llamaba Vestidor (y Smart Dress App en el curso de la UTP); ver docs/decisiones/010-nombre.md.
 Marketplace de ropa para Perú (estilo Falabella) con probador virtual: admin agrega socias, socias suben prendas,
 clientes compran. Diferencial: avatar 3D con medidas reales y rostro desde foto que se prueba las prendas a su talla.
 
@@ -18,7 +19,7 @@ cd apps/web && pnpm build && pnpm start -p 3000   # o pnpm dev
 ```
 - Reiniciar la web: matar el PID de `ss -ltnp | grep :3000`. **Nunca** `pkill -f "next start"` (mata la shell).
 - Tras reiniciar la laptop hay que volver a levantar BD, API y web.
-- Cuentas de prueba: admin `admin@vestidor.pe`, socia `socia@tiendademo.pe` (contraseñas en board.md / preguntar).
+- Cuentas de prueba: admin `admin@pruebatelo.pe`, socia `socia@tiendademo.pe` (contraseñas en board.md / preguntar).
 - Pagos: sin `MP_ACCESS_TOKEN` en `apps/api/.env`, la compra se completa con "Simular pago aprobado" en
   `/pedido/resultado`. Con credenciales de prueba de MP se paga en el sandbox (ver docs/decisiones/002-pagos.md).
 
@@ -28,7 +29,7 @@ cd apps/api && uv run pytest && uv run ruff check .
 cd apps/web && pnpm exec tsc --noEmit && pnpm lint && pnpm build
 ```
 Cambios visuales (sobre todo el avatar): capturas con Playwright en /probador (frente, perfil, espalda).
-Truco: poner `sessionStorage['vestidor.outfit']` estando en `/robots.txt` y luego ir a `/probador`.
+Truco: poner `sessionStorage['pruebatelo.outfit']` estando en `/robots.txt` y luego ir a `/probador`.
 
 ## Mapa del código
 - `apps/api` FastAPI + SQLAlchemy 2 async + Alembic (uv). Routers en `app/api/routers`, CLI en `app/cli.py`.

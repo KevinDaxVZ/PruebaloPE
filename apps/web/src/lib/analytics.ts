@@ -16,28 +16,28 @@ type EventData = { label?: string; product?: string };
 export const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "";
 export const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID ?? "";
 
-const COOKIE = "vestidor_consent";
-const VISITOR_KEY = "vestidor.vid";
-const SESSION_KEY = "vestidor.sid";
+const COOKIE = "pruebatelo_consent";
+const VISITOR_KEY = "pruebatelo.vid";
+const SESSION_KEY = "pruebatelo.sid";
 
 // ---------------------------------------------------------------------------------------------
 // Consentimiento
 
 export function getConsent(): Consent | null {
   if (typeof document === "undefined") return null;
-  const m = document.cookie.match(/(?:^|; )vestidor_consent=(all|essential)/);
+  const m = document.cookie.match(/(?:^|; )pruebatelo_consent=(all|essential)/);
   return (m?.[1] as Consent) ?? null;
 }
 
 export function setConsent(c: Consent) {
   document.cookie = `${COOKIE}=${c}; Max-Age=${60 * 60 * 24 * 365}; Path=/; SameSite=Lax`;
   if (c === "essential") forgetVisitor();
-  window.dispatchEvent(new CustomEvent("vestidor:consent", { detail: c }));
+  window.dispatchEvent(new CustomEvent("pruebatelo:consent", { detail: c }));
 }
 
 /** Abre el aviso de cookies para cambiar la elección (enlace del pie de página). */
 export function openConsentSettings() {
-  window.dispatchEvent(new Event("vestidor:consent-open"));
+  window.dispatchEvent(new Event("pruebatelo:consent-open"));
 }
 
 /** Al retirar el consentimiento: se borran identificadores propios y cookies de GA / Clarity. */

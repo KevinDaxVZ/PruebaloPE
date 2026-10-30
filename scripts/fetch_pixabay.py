@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PRODUCTS = ROOT / "assets" / "seed" / "products"
-UA = "VestidorSeed/0.1"
+UA = "PruebateloPESeed/0.1"
 
 QUERIES = {
     "hombre-polos": ["t-shirt isolated", "folded t-shirt", "t-shirt hanger"],

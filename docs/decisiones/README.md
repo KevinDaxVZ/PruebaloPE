@@ -14,3 +14,4 @@ con la fecha y el motivo (no se borra la historia).
 | 007 | [Perfiles de avatar por usuario](007-perfiles.md) | 2026-10-23 |
 | 008 | [Infra: un servidor Linux con Docker Compose](008-infra.md) | 2026-10-22 |
 | 009 | [Chat de ayuda con IA + WhatsApp](009-chat-ayuda.md) | 2026-10-24 |
+| 010 | [Nombre: PruébateloPE](010-nombre.md) | 2026-10-29 |

@@ -6,8 +6,8 @@ import { useEffect, useSyncExternalStore } from "react";
 import { CLARITY_ID, GA_ID, getConsent, track, type Consent, type EventName } from "@/lib/analytics";
 
 function subscribe(cb: () => void) {
-  window.addEventListener("vestidor:consent", cb);
-  return () => window.removeEventListener("vestidor:consent", cb);
+  window.addEventListener("pruebatelo:consent", cb);
+  return () => window.removeEventListener("pruebatelo:consent", cb);
 }
 
 /** Elección de cookies del visitante (null en el servidor o si aún no eligió). */

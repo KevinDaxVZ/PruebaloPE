@@ -39,7 +39,7 @@
 - Sin sesión: avatar y outfit en localStorage. Con sesión: /avatar/me.
 
 ## Analítica (Ley 29733)
-- Aviso de cookies (components/analytics/consent-banner.tsx): cookie `vestidor_consent` = all | essential; se reabre desde el pie.
+- Aviso de cookies (components/analytics/consent-banner.tsx): cookie `pruebatelo_consent` = all | essential; se reabre desde el pie.
 - Eventos propios: lib/analytics.ts → POST /api/events en lote (sendBeacon). Sin consentimiento: sin visitor/session/user.
   Eventos: page_view, product_view, search, tryon_open, tryon_add (+ signup, login; add_to_cart/purchase cuando exista el carrito).
 - GA4 y Clarity solo con consentimiento: NEXT_PUBLIC_GA_ID / NEXT_PUBLIC_CLARITY_ID (build args). Search Console: GOOGLE_SITE_VERIFICATION.
@@ -59,7 +59,7 @@
 
 ## 2026-10-23 — Perfiles de avatar + fix "Ampliar"
 - API: `/avatar/me` → `/avatars` (GET lista, POST crea —máx. 6—, PUT/DELETE `/{id}`, `/{id}/face`). `Avatar.name` (default "Yo"), sin unique en user_id (migración 0548707a56a3). Perfil ajeno = 404; borrar perfil borra su rostro.
-- Web: `lib/avatar/store.ts` maneja perfiles (cuenta o localStorage `vestidor.avatars`, activo en `vestidor.avatar.active`, rostro local por perfil). Migra el avatar único antiguo a "Yo".
+- Web: `lib/avatar/store.ts` maneja perfiles (cuenta o localStorage `pruebatelo.avatars`, activo en `pruebatelo.avatar.active`, rostro local por perfil). Migra el avatar único antiguo a "Yo".
 - Probador: barra "Perfiles" (cambiar, nuevo, renombrar, eliminar); al cambiar se guarda el perfil actual. Ficha de producto: "Talla recomendada para [perfil]".
 - Fix: tras "Ampliar" la grilla quedaba con el ancho del canvas → `minmax(0,…)` + `min-w-0`.
 
@@ -89,7 +89,7 @@
 - Fix (pedido del usuario): en el probador las tallas agotadas ya no se eligen (deshabilitadas); si la guardada o la recomendada está agotada se usa la recomendada entre las disponibles (`pickSize`). La bolsa no duplica: si la talla ya está, no suma; si hay otra talla de la misma prenda pregunta "Cambiar a talla X" / "Llevar las dos"; "Agregar todo y pagar" solo agrega lo que falta (y cambia la talla si difiere) y pasa a "Ir a pagar".
 
 ## 2026-10-24 — Mi probador, recomendaciones, página de tienda y extras
-- **Mi probador** (`lib/closet.ts`, localStorage `vestidor.closet`, máx. 30): gancho en cada tarjeta probable (`ClosetIconButton`, fuera del `<Link>`), botón en la ficha y contador en el header. En /probador, franja "Tu probador" bajo el avatar: tocar = ponerse/quitarse; lo que entra por `?probar=` o un link compartido también se guarda.
+- **Mi probador** (`lib/closet.ts`, localStorage `pruebatelo.closet`, máx. 30): gancho en cada tarjeta probable (`ClosetIconButton`, fuera del `<Link>`), botón en la ficha y contador en el header. En /probador, franja "Tu probador" bajo el avatar: tocar = ponerse/quitarse; lo que entra por `?probar=` o un link compartido también se guarda.
 - **Recomendaciones**: API `GET /recommendations?slugs=` → complements (otros slots que no chocan, misma sección + calzado/accesorios, intercalado por tipo), similar (misma categoría por cercanía de precio; si faltan, mismo slot de la sección), store (de la socia, sin repetir). Filas en la ficha (`Rail`) y en el probador (`TryRow`, tocar = probárselo).
 - **Tienda**: `GET /partners/{slug}` (solo datos públicos) y `GET /products?store=` (facetas solo de esa socia). Página `/tienda/[slug]`; links desde la ficha, "Más de…" y la bolsa (`CartItem.store`).
 - **Tu talla en tarjetas**: `ProductCard` trae `template` y `sizes` (stock sumado + medidas). `MySize` + `useActiveBody` (una consulta compartida, TTL 60 s). Solo con avatar guardado. Pendiente: filtro "Solo mi talla" (necesita el calce en el servidor para paginar bien).
@@ -97,3 +97,10 @@
 - **Vistos recientemente** (`lib/recent.ts`): fila en el inicio y en la ficha.
 - **Compartir outfit**: `?outfit=slug:talla,…` (solo prendas), `navigator.share` o WhatsApp/copiar.
 - Eventos nuevos: `closet_add`, `share_outfit`, `stock_alert` (API y GA4).
+
+## Nombre: PruébateloPE (2026-10-29)
+- Marca nueva en toda la web y la API (`SITE.name`, logo `pruébatelo` + `PE` fucsia, `app/icon.svg`, `APP_NAME`,
+  `MAIL_FROM`, encabezado de los correos, descriptor de Mercado Pago `PRUEBATELOPE`). Correo `hola@pruebatelo.pe`.
+- Claves del navegador `vestidor.*` → `pruebatelo.*` y cookie `pruebatelo_consent`; `lib/legacy-storage.ts` (script en
+  `<head>`) migra lo guardado con el nombre anterior.
+- Cuentas de prueba movidas a `@pruebatelo.pe` (misma contraseña). Motivo y dominios: docs/decisiones/010-nombre.md.

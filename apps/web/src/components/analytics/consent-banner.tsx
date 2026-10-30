@@ -12,11 +12,11 @@ export function ConsentBanner() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     const open = () => setReopened(true);
-    window.addEventListener("vestidor:consent-open", open);
+    window.addEventListener("pruebatelo:consent-open", open);
     // el aviso depende de una cookie del navegador: se decide recién en el cliente
     const id = requestAnimationFrame(() => setMounted(true));
     return () => {
-      window.removeEventListener("vestidor:consent-open", open);
+      window.removeEventListener("pruebatelo:consent-open", open);
       cancelAnimationFrame(id);
     };
   }, []);

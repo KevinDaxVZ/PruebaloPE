@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Check, Shirt } from "lucide-react";
-import { evaluateFit, garmentKind, recommendSize, type Fit } from "@/lib/avatar/fit";
+import { describeFit, evaluateFit, garmentKind, recommendSize, type FitResult } from "@/lib/avatar/fit";
+import { SpeakButton, spokenPrice } from "@/components/speak-button";
 import { useSession } from "@/components/auth/session-provider";
 import { activeProfileId, loadProfiles, type Profile } from "@/lib/avatar/store";
 import { ClosetButton } from "@/components/catalog/closet-button";
@@ -44,7 +45,7 @@ export function BuyBox({ slug, variants, template, item }: {
     return () => { alive = false; };
   }, [loading, user]);
   const forProfile = profiles.find((p) => p.id === profileId) ?? null;
-  const advice = useMemo((): { size: string; fit: Fit } | null => {
+  const advice = useMemo((): { size: string; fit: FitResult } | null => {
     const kind = garmentKind(template);
     if (!forProfile || !kind) return null;
     const rec = recommendSize(forProfile.body, kind, variants);
@@ -100,6 +101,11 @@ export function BuyBox({ slug, variants, template, item }: {
               )}
           </p>
         )}
+        <div className="mt-2">
+          <SpeakButton text={`${item.name}. ${spokenPrice(item.price)}.${advice
+            ? ` Según tu avatar, tu talla es ${advice.size}. ${describeFit(advice.fit)}`
+            : " Crea tu avatar en el probador para saber qué talla pedir."}`} />
+        </div>
         <p className="mt-2 h-5 text-sm text-muted">
           {selected ? (selected.stock <= 3 ? `¡Quedan solo ${selected.stock}!` : `${selected.stock} disponibles`) : "Elige tu talla"}
         </p>

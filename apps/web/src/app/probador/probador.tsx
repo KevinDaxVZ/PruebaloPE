@@ -20,7 +20,8 @@ import {
   DEFAULT_HEIGHT, defaultBody, estimateBody, HAIR_COLORS, MEASURE_LIMITS, SKIN_TONES, withHeight,
   type Body, type Build, type HairStyle, type Sex,
 } from "@/lib/avatar/body";
-import { evaluateFit, garmentKind, recommendSize, sleeveFor, SLOT, type Fit, type GarmentKind } from "@/lib/avatar/fit";
+import { describeFit, evaluateFit, garmentKind, recommendSize, sleeveFor, SLOT, type Fit, type GarmentKind } from "@/lib/avatar/fit";
+import { SpeakButton } from "@/components/speak-button";
 import {
   activeProfileId, deleteProfile, draftProfile, getOutfit, loadFace, loadProfiles, MAX_PROFILES, saveFace, saveOutfit,
   saveProfile, setActiveProfile, type OutfitItem, type Profile,
@@ -792,6 +793,10 @@ export function Probador() {
                       </div>
                     )}
                     <BagButton w={w} />
+                    <div className="mt-2">
+                      <SpeakButton label="Escuchar cómo te queda"
+                        text={`${w.product.name}, talla ${current?.size ?? ""}. ${describeFit(fit)}${rec ? ` Tu talla recomendada es ${rec}.` : ""}`} />
+                    </div>
                     {fit.details.length > 1 && (
                       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
                         {fit.details.map((d) => (

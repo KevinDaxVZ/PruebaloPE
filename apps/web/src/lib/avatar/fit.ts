@@ -185,3 +185,9 @@ export function recommendSize<V extends { size: string; measurements: Record<str
   }
   return best?.size ?? null;
 }
+
+/** El ajuste en frases para leerlo en voz alta: "Te queda justo. Pecho: te queda justo. Largo: te queda largo." */
+export function describeFit(fit: FitResult): string {
+  const parts = fit.details.length > 1 ? fit.details.map((d) => `${d.part}: ${d.label.toLowerCase()}`) : [];
+  return [fit.label, ...parts].join(". ") + ".";
+}

@@ -126,3 +126,10 @@
 - Web: filtro "Moda adaptable", insignia en la tarjeta, sección en la ficha con qué significa cada una, página
   `/moda-adaptable` y enlace en el menú. Demo: 10 prendas marcadas en `ADAPTIVE` (seed_demo.py). Pendiente: que la
   socia las marque al subir la prenda (panel de socia).
+
+## Lectura por voz (2026-10-30)
+- `components/speak-button.tsx`: `SpeakButton` usa `speechSynthesis` del navegador (voz es-PE → es-419/es-US → es-*,
+  gratis y sin servidor; no se muestra si no hay soporte) y `spokenPrice` ("69 soles con 90").
+  `describeFit` (lib/avatar/fit.ts) arma la frase del ajuste por zona.
+- Ficha: lee nombre, precio y la talla según el avatar (o invita a crearlo). Probador: "Escuchar cómo te queda" por prenda.
+  El panel de Accesibilidad lo menciona. Idea que salió del intercambio con el grupo Diabetes Control (APF3).

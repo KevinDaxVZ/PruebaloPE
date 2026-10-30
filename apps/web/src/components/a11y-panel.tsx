@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Accessibility, Keyboard, X } from "lucide-react";
+import { Accessibility, Keyboard, Volume2, X } from "lucide-react";
 import { DEFAULT_A11Y, openA11yPanel, setA11y, useA11y, type TextSize } from "@/lib/a11y";
 
 const SIZES: [TextSize, string][] = [["normal", "Normal"], ["grande", "Grande"], ["muy-grande", "Muy grande"]];
@@ -76,6 +76,8 @@ export function A11yPanel() {
               <li><kbd className="font-semibold text-ink">Esc</kbd> cierra ventanas como esta.</li>
               <li>En el probador, las flechas <kbd className="font-semibold text-ink">←</kbd> <kbd className="font-semibold text-ink">→</kbd> giran el avatar.</li>
             </ul>
+            <p className="mt-3 flex items-center gap-2 font-semibold"><Volume2 size={18} aria-hidden /> Con voz</p>
+            <p className="mt-1 text-muted">En la ficha y en el probador, «Escuchar» lee la talla y cómo te queda.</p>
           </div>
         </div>
 

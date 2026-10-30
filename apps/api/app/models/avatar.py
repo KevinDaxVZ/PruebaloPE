@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Numeric, String
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Numeric, String, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin
@@ -37,6 +37,8 @@ class Avatar(TimestampMixin, Base):
     skin: Mapped[str] = mapped_column(String(7))
     hair_color: Mapped[str] = mapped_column(String(7))
     hair_style: Mapped[str] = mapped_column(String(12))
+    # Usa silla de ruedas: el probador lo muestra sentado y da consejos para la ropa al estar sentado
+    seated: Mapped[bool] = mapped_column(Boolean, server_default=false(), default=False)
     # Recorte del rostro (dato biométrico): archivo privado, solo con consentimiento explícito
     face_file: Mapped[str | None] = mapped_column(String(120))
     face_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

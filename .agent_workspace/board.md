@@ -133,3 +133,18 @@
   `describeFit` (lib/avatar/fit.ts) arma la frase del ajuste por zona.
 - Ficha: lee nombre, precio y la talla según el avatar (o invita a crearlo). Probador: "Escuchar cómo te queda" por prenda.
   El panel de Accesibilidad lo menciona. Idea que salió del intercambio con el grupo Diabetes Control (APF3).
+
+## Avatar en silla de ruedas (2026-10-30)
+- `Avatar.seated` (migración dc9052ad6856) y `Body.seated`: interruptor "Uso silla de ruedas" en Mi cuerpo; se guarda
+  con el perfil (cuenta o navegador).
+- `lib/avatar/seated.ts`: dobla cadera y rodillas 90° girando alrededor de ejes paralelos a x que pasan por las
+  articulaciones (`upperleg01`/`lowerleg01`), con transición suave. Como solo depende de (y, z) sirve igual para el
+  cuerpo, pelo/ojos, ropa, mangas (vía `armFrame`) y zapatillas. La ropa y sus detalles se arman de pie (los detalles
+  miden filas por altura) y después se doblan. Al pantalón/short se le cierra la entrepierna (sentado queda de frente).
+  `seatFor` mide el cuerpo sentado y da las medidas de la silla; todo baja para que los pies queden en el apoyapiés.
+- `components/avatar/wheelchair.tsx`: silla manual a la medida (ruedas de 60 cm con aro fucsia, ruedas delanteras,
+  cojín, respaldo, manijas y apoyapiés). Encuadre más bajo (~76 % de la estatura).
+- Probador: con el modo activo, cada prenda muestra "En la silla de ruedas" (`seatedTips` en lib/adaptive.ts: tiro
+  atrás, basta que sube ~5 cm, bolsillos traseros, largo en el regazo, falda que sube, qué la hace fácil de poner)
+  y la voz lo lee.
+- Conocido (ya pasaba de pie): las zapatillas dan un aviso de THREE "radius is NaN" en consola; se ven bien.

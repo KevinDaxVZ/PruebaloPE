@@ -39,8 +39,9 @@ async def test_save_and_update_avatar(client, outbox):
     r = await client.post("/avatars", json=AVATAR)
     assert r.status_code == 201 and r.json()["has_face"] is False and r.json()["name"] == "Yo"
     aid = r.json()["id"]
-    r = await client.put(f"/avatars/{aid}", json={**AVATAR, "waist": 74})
-    assert r.json()["waist"] == 74
+    assert r.json()["seated"] is False  # por defecto, de pie
+    r = await client.put(f"/avatars/{aid}", json={**AVATAR, "waist": 74, "seated": True})
+    assert r.json()["waist"] == 74 and r.json()["seated"] is True
     assert (await client.put(f"/avatars/{aid}", json={**AVATAR, "height": 20})).status_code == 422
     assert (await client.put(f"/avatars/{aid}", json={**AVATAR, "skin": "red"})).status_code == 422
     assert (await client.put(f"/avatars/{aid}", json={**AVATAR, "name": "   "})).status_code == 422

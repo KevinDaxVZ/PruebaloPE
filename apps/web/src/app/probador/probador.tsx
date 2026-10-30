@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Camera, Check, Loader2, Maximize2, Minimize2, Pencil, Plus, Share2, Shirt, ShoppingBag, Trash2, Upload, User, X } from "lucide-react";
+import { Accessibility, Camera, Check, Loader2, Maximize2, Minimize2, Pencil, Plus, Share2, Shirt, ShoppingBag, Trash2, Upload, User, X } from "lucide-react";
 import { useSession } from "@/components/auth/session-provider";
 import { Notice } from "@/components/auth/form-ui";
 import type { SceneGarment, View } from "@/components/avatar/avatar-scene";
@@ -22,6 +22,7 @@ import {
 } from "@/lib/avatar/body";
 import { describeFit, evaluateFit, garmentKind, recommendSize, sleeveFor, SLOT, type Fit, type GarmentKind } from "@/lib/avatar/fit";
 import { SpeakButton } from "@/components/speak-button";
+import { seatedTips } from "@/lib/adaptive";
 import {
   activeProfileId, deleteProfile, draftProfile, getOutfit, loadFace, loadProfiles, MAX_PROFILES, saveFace, saveOutfit,
   saveProfile, setActiveProfile, type OutfitItem, type Profile,
@@ -596,6 +597,18 @@ export function Probador() {
               </div>
             </fieldset>
 
+            <button type="button" role="switch" aria-checked={!!body.seated} onClick={() => update({ seated: !body.seated })}
+              className="flex w-full items-center gap-4 rounded-2xl bg-surface p-4 text-left ring-1 ring-line hover:ring-ink">
+              <Accessibility size={24} className="shrink-0" />
+              <span className="flex-1">
+                <span className="block font-semibold">Uso silla de ruedas</span>
+                <span className="block text-sm text-muted">Te mostramos en la silla y te decimos cómo queda cada prenda.</span>
+              </span>
+              <span aria-hidden className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${body.seated ? "bg-fucsia" : "bg-line"}`}>
+                <span className={`absolute top-1 size-5 rounded-full bg-white shadow transition-all ${body.seated ? "left-6" : "left-1"}`} />
+              </span>
+            </button>
+
             <div className="grid grid-cols-2 gap-4">
               <label className="block text-sm font-semibold">Altura (cm)
                 <NumberInput min={MEASURE_LIMITS.height[0]} max={MEASURE_LIMITS.height[1]} value={body.height}
@@ -750,6 +763,7 @@ export function Probador() {
               const fit = evaluateFit(body, w.kind, current?.measurements ?? {});
               const rec = recommendSize(body, w.kind, sizes);
               const img = w.product.images[0];
+              const tips = body.seated ? seatedTips(w.kind, w.product.adaptive ?? [], fit.details.find((d) => d.part === "Largo")?.ease ?? null) : [];
               return (
                 <article key={w.item.slug} className="flex gap-4 rounded-2xl bg-surface p-4 ring-1 ring-line">
                   <Link href={`/p/${w.product.slug}`} className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-paper">
@@ -795,8 +809,16 @@ export function Probador() {
                     <BagButton w={w} />
                     <div className="mt-2">
                       <SpeakButton label="Escuchar cómo te queda"
-                        text={`${w.product.name}, talla ${current?.size ?? ""}. ${describeFit(fit)}${rec ? ` Tu talla recomendada es ${rec}.` : ""}`} />
+                        text={`${w.product.name}, talla ${current?.size ?? ""}. ${describeFit(fit)}${rec ? ` Tu talla recomendada es ${rec}.` : ""}${tips.length ? ` En la silla: ${tips.join(" ")}` : ""}`} />
                     </div>
+                    {tips.length > 0 && (
+                      <div className="mt-3 rounded-xl bg-paper p-3 text-xs">
+                        <p className="flex items-center gap-1.5 font-semibold"><Accessibility size={14} /> En la silla de ruedas</p>
+                        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-muted">
+                          {tips.map((t) => <li key={t}>{t}</li>)}
+                        </ul>
+                      </div>
+                    )}
                     {fit.details.length > 1 && (
                       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
                         {fit.details.map((d) => (

@@ -21,6 +21,7 @@ class AvatarIn(BaseModel):
     skin: str = Field(pattern=HEX)
     hair_color: str = Field(pattern=HEX)
     hair_style: str = Field(pattern=r"^(short|long|bun|none)$")
+    seated: bool = False  # usa silla de ruedas
 
     @field_validator("name", mode="before")
     @classmethod

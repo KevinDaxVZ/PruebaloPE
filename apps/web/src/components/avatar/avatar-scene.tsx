@@ -10,6 +10,8 @@ import { bodyGeometry, HAIR_PROXY, loadHuman, proxyGeometry, shapeHuman, type Hu
 import { proxyTexture, skinTexture } from "@/lib/avatar/skin";
 import { garmentDetails } from "@/lib/avatar/details";
 import { garmentTexture } from "@/lib/avatar/textures";
+import { seatFor, seatGeometry, seatPositions } from "@/lib/avatar/seated";
+import { Wheelchair } from "./wheelchair";
 
 export type View = "frente" | "perfil" | "espalda";
 export type SceneGarment = { spec: GarmentSpec; image: string | null; hex: string };
@@ -113,24 +115,42 @@ function Cap({ rig, g, hair, head }: { rig: Rig; g: SceneGarment; hair: THREE.Bu
 
 function Mannequin({ A, body, face, garments }: { A: HumanAssets; body: Body; face: string | null; garments: SceneGarment[] }) {
   const shape = useMemo(() => shapeHuman(A, body), [A, body]);
-  const { geometry, normals } = useMemo(() => bodyGeometry(A, shape), [A, shape]);
+  // En silla de ruedas: el cuerpo se sienta; la ropa se arma de pie (rig) y después se dobla igual que el cuerpo
+  const seat = useMemo(() => (body.seated ? seatFor(A, shape) : null), [A, shape, body.seated]);
+  const posed = useMemo(() => (seat ? { ...shape, pos: seatPositions(seat, shape.pos.slice()) } : shape), [shape, seat]);
+  const { geometry, normals } = useMemo(() => bodyGeometry(A, posed), [A, posed]);
   useDisposable(geometry);
   const rig = useMemo(() => buildRig(A, shape), [A, shape]);
   const outfit = useMemo(() => buildOutfit(rig, body, garments.map((g) => g.spec)), [rig, body, garments]);
   useEffect(() => () => outfit.forEach((o) => { o.torso?.dispose(); o.leg?.dispose(); o.sleeve?.dispose(); }), [outfit]);
+  // los detalles se dibujan sobre la prenda de pie (miden sus filas por altura); la textura sigue a la malla doblada
   const details = useMemo(() => outfit.map((o) => {
     const g = garments.find((x) => x.spec === o.spec);
     return g ? garmentDetails(o.spec, g.hex, rig, o) : null;
   }), [outfit, garments, rig]);
   useEffect(() => () => details.forEach((d) => d && Object.values(d).forEach((t) => t?.dispose())), [details]);
+  const worn = useMemo(() => {
+    if (!seat) return outfit;
+    const { position, quaternion } = rig.armFrame;
+    const arm = new THREE.Matrix4().compose(new THREE.Vector3(...position), new THREE.Quaternion(...quaternion), new THREE.Vector3(1, 1, 1));
+    return outfit.map((o) => ({
+      ...o,
+      torso: o.torso && seatGeometry(seat, o.torso, undefined, o.spec.kind === "pants" || o.spec.kind === "shorts"),
+      leg: o.leg && seatGeometry(seat, o.leg),
+      sleeve: o.sleeve && seatGeometry(seat, o.sleeve, arm),
+    }));
+  }, [outfit, seat, rig]);
+  useEffect(() => () => {
+    if (worn !== outfit) worn.forEach((o) => { o.torso?.dispose(); o.leg?.dispose(); o.sleeve?.dispose(); });
+  }, [worn, outfit]);
 
   const hairName = HAIR_PROXY[body.hair_style];
   const parts = useMemo(() => ({
-    eyes: proxyGeometry(A, shape, "eyes"),
-    brows: proxyGeometry(A, shape, "eyebrows"),
-    lashes: proxyGeometry(A, shape, "eyelashes"),
-    hair: hairName ? proxyGeometry(A, shape, hairName) : null,
-  }), [A, shape, hairName]);
+    eyes: proxyGeometry(A, posed, "eyes"),
+    brows: proxyGeometry(A, posed, "eyebrows"),
+    lashes: proxyGeometry(A, posed, "eyelashes"),
+    hair: hairName ? proxyGeometry(A, posed, hairName) : null,
+  }), [A, posed, hairName]);
   useEffect(() => () => Object.values(parts).forEach((g) => g?.dispose()), [parts]);
 
   const [skinTex, setSkinTex] = useState<THREE.Texture | null>(null);
@@ -147,14 +167,21 @@ function Mannequin({ A, body, face, garments }: { A: HumanAssets; body: Body; fa
   const shoes = byKind("shoes"), cap = byKind("cap");
   // Largo de la zapatilla según su talla (interior un poco más largo que el pie)
   const shoeLength = shoes?.spec.m.largo_pie ? Math.min(Math.max((shoes.spec.m.largo_pie + 1) / (body.foot + 1), 1), 1.15) : 1;
-  const shoe = useMemo(() => (shoes ? shoeGeometry(A, shape, normals, shoeLength) : null), [A, shape, normals, shoes, shoeLength]);
+  const shoe = useMemo(() => {
+    if (!shoes) return null;
+    const g = shoeGeometry(A, shape, normals, shoeLength);
+    if (!seat) return g;
+    const out = { upper: seatGeometry(seat, g.upper), accents: seatGeometry(seat, g.accents), laces: seatGeometry(seat, g.laces), sole: seatGeometry(seat, g.sole) };
+    Object.values(g).forEach((x) => x.dispose());
+    return out;
+  }, [A, shape, normals, shoes, shoeLength, seat]);
   useEffect(() => () => { if (shoe) Object.values(shoe).forEach((g) => g.dispose()); }, [shoe]);
 
   const { position: armPos, quaternion: armQuat } = rig.armFrame;
   const hairColor = doubled(body.hair_color);
 
   return (
-    <group>
+    <group position={[0, -(seat?.drop ?? 0), 0]}>
       <mesh geometry={geometry}>
         <meshPhysicalMaterial
           key={skinTex ? "t" : "c"}
@@ -199,7 +226,7 @@ function Mannequin({ A, body, face, garments }: { A: HumanAssets; body: Body; fa
         </group>
       ))}
 
-      {outfit.map((o, k) => {
+      {worn.map((o, k) => {
         const g = garments.find((x) => x.spec === o.spec)!;
         const d = details[k];
         return (
@@ -222,6 +249,7 @@ function Mannequin({ A, body, face, garments }: { A: HumanAssets; body: Body; fa
         );
       })}
       {cap && <Cap rig={rig} g={cap} hair={parts.hair} head={body.head} />}
+      {seat && <group position={[0, seat.drop, 0]}><Wheelchair seat={seat} /></group>}
     </group>
   );
 }
@@ -261,7 +289,8 @@ function Loading() {
 export default function AvatarScene({ body, face, garments, view }: {
   body: Body; face: string | null; garments: SceneGarment[]; view: View;
 }) {
-  const H = body.height / 100;
+  // sentado, la cabeza queda más o menos a 3/4 de la estatura (+ el apoyapiés): encuadre más bajo
+  const H = body.seated ? (body.height / 100) * 0.76 + 0.08 : body.height / 100;
   const [A, setA] = useState<HumanAssets | null>(null);
   useEffect(() => { loadHuman().then(setA); }, []);
   const dressed = useMemo(() => {

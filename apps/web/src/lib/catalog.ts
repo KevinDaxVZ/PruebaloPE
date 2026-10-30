@@ -34,6 +34,7 @@ export type ProductCardData = {
   colors: string[];
   template: string | null; // null: no se puede probar en el avatar
   sizes: CardSize[];
+  adaptive: string[]; // moda adaptable (claves de lib/adaptive.ts)
 };
 
 export type Store = { business_name: string; slug: string; product_count: number; since: string };
@@ -52,6 +53,7 @@ export type ProductPage = {
   sizes: Facet[];
   colors: Facet[];
   brands: Facet[];
+  adaptive: Facet[];
   price_min: string | null;
   price_max: string | null;
 };
@@ -93,7 +95,8 @@ export async function getCategories(): Promise<Category[]> {
   }
 }
 
-const LIST_KEYS = ["category", "store", "q", "sizes", "colors", "brands", "min_price", "max_price", "sort", "page", "per_page"];
+const LIST_KEYS = ["category", "store", "q", "sizes", "colors", "brands", "adaptive", "adaptable", "min_price", "max_price", "sort",
+  "page", "per_page"];
 
 /** Listado de productos. null = la categoría no existe. */
 export async function getProducts(params: ListParams): Promise<ProductPage | null> {
@@ -154,6 +157,6 @@ export function cardFromDetail(p: ProductDetail): ProductCardData {
     discount_pct: p.discount_pct, brand: p.partner.business_name, brand_slug: p.partner.slug,
     image: p.images[0] ?? null, hover_image: p.images[1] ?? null,
     colors: [...new Set(p.variants.map((v) => v.color_hex))],
-    template: p.category.garment_template ?? null, sizes: [...sizes.values()],
+    template: p.category.garment_template ?? null, sizes: [...sizes.values()], adaptive: p.adaptive,
   };
 }

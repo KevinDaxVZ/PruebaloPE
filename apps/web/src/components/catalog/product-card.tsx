@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Accessibility } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import type { ProductCardData } from "@/lib/catalog";
 import { ClosetIconButton } from "./closet-button";
@@ -51,6 +52,11 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
               {product.colors.map((hex) => (
                 <span key={hex} className="size-3.5 rounded-full ring-1 ring-black/15" style={{ background: hex }} />
               ))}
+            </span>
+          )}
+          {product.adaptive?.length > 0 && (
+            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-ink/5 px-2 py-0.5 text-xs font-semibold text-ink">
+              <Accessibility size={14} aria-hidden /> Moda adaptable
             </span>
           )}
         </div>

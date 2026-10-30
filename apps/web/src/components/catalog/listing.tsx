@@ -15,7 +15,9 @@ function pageHref(params: ListParams, page: number) {
   return s ? `?${s}` : "?";
 }
 
-export async function Listing({ params, title, heading = "h1" }: { params: ListParams; title?: string; heading?: "h1" | "h2" }) {
+export async function Listing({ params, title, intro, heading = "h1" }: {
+  params: ListParams; title?: string; intro?: string; heading?: "h1" | "h2";
+}) {
   const Heading = heading;
   const data = await getProducts(params);
   if (!data) notFound();
@@ -36,6 +38,7 @@ export async function Listing({ params, title, heading = "h1" }: { params: ListP
         </Heading>
         <p className="text-sm text-muted">{data.total} {data.total === 1 ? "producto" : "productos"}</p>
       </div>
+      {intro && <p className="mt-2 max-w-3xl text-muted">{intro}</p>}
 
       {data.subcategories.length > 0 && (
         <ul className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
@@ -51,7 +54,7 @@ export async function Listing({ params, title, heading = "h1" }: { params: ListP
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[240px_1fr]">
         <div className="flex items-start justify-between gap-3 lg:block">
-          <Filters sizes={data.sizes} colors={data.colors} brands={data.brands} total={data.total} />
+          <Filters sizes={data.sizes} colors={data.colors} brands={data.brands} adaptive={data.adaptive} total={data.total} />
           <div className="lg:hidden"><SortSelect /></div>
         </div>
         <section aria-label="Productos">

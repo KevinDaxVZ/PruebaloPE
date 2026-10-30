@@ -116,3 +116,13 @@
   Estilos al final de `globals.css`. Sin nada activado la web se ve igual (comparado píxel a píxel en celular).
 - "Saltar al contenido" (primer Tab) → `<main id="contenido">`. En el probador el avatar toma foco y las flechas ← → lo giran.
 - Probado con Playwright: con solo teclado, ficha del polo → talla M (23 Tab) → "Agregar a la bolsa" (28 Tab) → agregado.
+
+## Moda adaptable (2026-10-30)
+- `ProductAdaptive` (tabla `product_adaptive`, migración 16817f3acabb): claves de `ADAPTIVE_FEATURES` (models/product.py)
+  — cierre magnético, velcro, sin botones, apertura lateral, una mano, cintura elástica, corte para estar sentado, sin
+  bolsillos traseros, costuras planas, abertura amplia. `Product.adaptive` (propiedad) lee/escribe la lista en ese orden.
+- API: `GET /products?adaptive=…` (cualquiera de las elegidas), `adaptable=true` (solo moda adaptable), faceta `adaptive`;
+  `adaptive` en tarjeta y ficha. Etiquetas en la web: `lib/adaptive.ts` (mismas claves y orden).
+- Web: filtro "Moda adaptable", insignia en la tarjeta, sección en la ficha con qué significa cada una, página
+  `/moda-adaptable` y enlace en el menú. Demo: 10 prendas marcadas en `ADAPTIVE` (seed_demo.py). Pendiente: que la
+  socia las marque al subir la prenda (panel de socia).

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Accessibility, Check } from "lucide-react";
 import { Suspense } from "react";
 import { TrackView } from "@/components/analytics/analytics";
 import { Rail } from "@/components/catalog/rail";
 import { RecentViews, RecordView } from "@/components/catalog/recent-views";
+import { ADAPTIVE } from "@/lib/adaptive";
 import { cardFromDetail, getProduct, getRecommendations } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
 import { BuyBox } from "./buy-box";
@@ -56,6 +58,20 @@ async function Product({ params }: PageProps<"/p/[slug]">) {
               item={{ name: product.name, brand: product.partner.business_name, store: product.partner.slug,
                 price: product.price, image: product.images[0]?.url ?? null }} />
           </div>
+          {product.adaptive.length > 0 && (
+            <section aria-labelledby="adaptable" className="mt-8 rounded-2xl bg-surface p-5 ring-1 ring-line">
+              <h2 id="adaptable" className="flex items-center gap-2 font-bold"><Accessibility size={20} aria-hidden /> Moda adaptable</h2>
+              <ul className="mt-3 space-y-2">
+                {product.adaptive.filter((k) => ADAPTIVE[k]).map((k) => (
+                  <li key={k} className="flex gap-2 text-sm">
+                    <Check size={18} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden />
+                    <span><span className="font-semibold">{ADAPTIVE[k].label}.</span> <span className="text-muted">{ADAPTIVE[k].hint}</span></span>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/moda-adaptable" className="mt-3 inline-block text-sm font-semibold text-fucsia underline">Ver más moda adaptable</Link>
+            </section>
+          )}
           <section className="mt-8 border-t border-line pt-6">
             <h2 className="font-bold">Descripción</h2>
             <p className="mt-2 text-muted">{product.description}</p>

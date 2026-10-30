@@ -29,9 +29,10 @@ async def catalog(session_factory):
         db.add(partner)
         await db.flush()
 
-        def product(slug, cat, price, color, sizes, status=ProductStatus.approved, compare=None):
+        def product(slug, cat, price, color, sizes, status=ProductStatus.approved, compare=None, adaptive=()):
             p = Product(partner=partner, category_id=cat.id, name=slug.replace("-", " "), slug=slug,
                         price=Decimal(price), compare_at_price=Decimal(compare) if compare else None, status=status)
+            p.adaptive = list(adaptive)
             p.images.append(ProductImage(url=f"/m/{slug}.webp", width=10, height=10, alt=slug))
             for s in sizes:
                 p.variants.append(ProductVariant(sku=f"{slug}-{s}", size=s, color_name=color, color_hex="#000000",
@@ -39,7 +40,7 @@ async def catalog(session_factory):
             db.add(p)
 
         product("falda-negra", faldas, "89.90", "Negro", ["S", "M", "L"], compare="119.90")
-        product("falda-roja", faldas, "69.90", "Rojo", ["M"])
+        product("falda-roja", faldas, "69.90", "Rojo", ["M"], adaptive=["elastic_waist", "side_opening", "inventado"])
         product("falda-borrador", faldas, "50.00", "Negro", ["M"], status=ProductStatus.pending)
         product("polo-negro", hombre, "39.90", "Negro", ["M", "L"])
         await db.commit()
@@ -93,3 +94,16 @@ async def test_hidden_products_404(client, catalog, session_factory):
         p.status = PartnerStatus.suspended
         await db.commit()
     assert (await client.get("/products")).json()["total"] == 0
+
+
+async def test_adaptive_facets_filter_and_detail(client, catalog):
+    d = (await client.get("/products", params={"category": "mujer"})).json()
+    assert d["adaptive"] == [{"value": "side_opening", "label": "Apertura lateral", "count": 1, "hex": None},
+                             {"value": "elastic_waist", "label": "Cintura elástica", "count": 1, "hex": None}]
+    f = (await client.get("/products", params={"category": "mujer", "adaptive": ["side_opening", "magnetic"]})).json()
+    assert [p["slug"] for p in f["items"]] == ["falda-roja"]
+    assert f["items"][0]["adaptive"] == ["side_opening", "elastic_waist"]  # sin la clave inventada
+    solo = (await client.get("/products", params={"adaptable": True})).json()
+    assert [p["slug"] for p in solo["items"]] == ["falda-roja"]
+    detail = (await client.get("/products/falda-roja")).json()
+    assert detail["adaptive"] == ["side_opening", "elastic_waist"]

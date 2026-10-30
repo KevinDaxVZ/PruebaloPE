@@ -8,7 +8,16 @@ from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import DB
-from app.models import Category, Partner, PartnerStatus, Product, ProductStatus, ProductVariant
+from app.models import (
+    ADAPTIVE_FEATURES,
+    Category,
+    Partner,
+    PartnerStatus,
+    Product,
+    ProductAdaptive,
+    ProductStatus,
+    ProductVariant,
+)
 from app.schemas.catalog import (
     CardSize,
     CategoryRef,
@@ -37,7 +46,7 @@ def _visible() -> list:
 
 # Lo que necesita una tarjeta de producto
 CARD_LOAD = (selectinload(Product.images), selectinload(Product.variants), selectinload(Product.partner),
-             selectinload(Product.category))
+             selectinload(Product.category), selectinload(Product.adaptive_rows))
 
 
 def to_card(p: Product) -> ProductCard:
@@ -56,6 +65,7 @@ def to_card(p: Product) -> ProductCard:
         colors=colors,
         template=p.category.garment_template if p.category else None,
         sizes=sorted(sizes.values(), key=lambda x: _size_key(x.size)),
+        adaptive=p.adaptive,
     )
 
 
@@ -79,6 +89,8 @@ async def list_products(
     sizes: Annotated[list[str], Query()] = [],  # noqa: B006
     colors: Annotated[list[str], Query()] = [],  # noqa: B006
     brands: Annotated[list[str], Query()] = [],  # noqa: B006
+    adaptive: Annotated[list[str], Query()] = [],  # noqa: B006  características de moda adaptable (cualquiera)
+    adaptable: bool = False,  # solo moda adaptable (página /moda-adaptable)
     min_price: Decimal | None = None,
     max_price: Decimal | None = None,
     sort: Literal["new", "price_asc", "price_desc", "discount"] = "new",
@@ -96,6 +108,8 @@ async def list_products(
         subcategories = [CategoryRef.model_validate(c) for c in subs]
     if store:
         base = base.where(Partner.slug == store)
+    if adaptable:
+        base = base.where(Product.adaptive_rows.any())
     if q:
         like = f"%{q.strip()}%"
         base = base.where(or_(Product.name.ilike(like), Product.description.ilike(like),
@@ -118,6 +132,10 @@ async def list_products(
         .where(Product.id.in_(select(facet_ids.c.id)))
         .group_by(Partner.slug, Partner.business_name).order_by(Partner.business_name)
     )).all()
+    adaptive_rows = dict((await db.execute(
+        select(ProductAdaptive.feature, func.count(func.distinct(ProductAdaptive.product_id)))
+        .where(ProductAdaptive.product_id.in_(select(facet_ids.c.id))).group_by(ProductAdaptive.feature)
+    )).all())
     price_min, price_max = (await db.execute(
         select(func.min(Product.price), func.max(Product.price)).where(Product.id.in_(select(facet_ids.c.id)))
     )).one()
@@ -129,6 +147,8 @@ async def list_products(
         filtered = filtered.where(Product.variants.any(ProductVariant.color_name.in_(colors)))
     if brands:
         filtered = filtered.where(Partner.slug.in_(brands))
+    if adaptive:
+        filtered = filtered.where(Product.adaptive_rows.any(ProductAdaptive.feature.in_(adaptive)))
     if min_price is not None:
         filtered = filtered.where(Product.price >= min_price)
     if max_price is not None:
@@ -155,6 +175,8 @@ async def list_products(
         sizes=[Facet(value=s, label=s, count=n) for s, n in sorted(size_rows, key=lambda r: _size_key(r[0]))],
         colors=[Facet(value=c, label=c, count=n, hex=h) for c, h, n in color_rows],
         brands=[Facet(value=s, label=name, count=n) for s, name, n in brand_rows],
+        adaptive=[Facet(value=k, label=label, count=adaptive_rows[k]) for k, label in ADAPTIVE_FEATURES.items()
+                  if k in adaptive_rows],
         price_min=price_min, price_max=price_max,
     )
 
@@ -163,8 +185,7 @@ async def list_products(
 async def product_detail(slug: str, db: DB):
     p = await db.scalar(
         select(Product).join(Product.partner).where(Product.slug == slug, *_visible())
-        .options(selectinload(Product.images), selectinload(Product.variants),
-                 selectinload(Product.partner), selectinload(Product.category))
+        .options(*CARD_LOAD)
     )
     if not p:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Producto no encontrado")

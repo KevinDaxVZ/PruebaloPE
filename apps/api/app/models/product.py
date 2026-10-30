@@ -24,6 +24,22 @@ class ImageView(enum.StrEnum):
     model = "model"  # puesta en una persona
 
 
+# Moda adaptable: lo que hace una prenda más fácil de poner o de llevar (sentado, con una mano, sin botones…).
+# Las claves se guardan en product_adaptive; el orden es el de los filtros y la ficha.
+ADAPTIVE_FEATURES = {
+    "magnetic": "Cierre magnético",
+    "velcro": "Cierre con velcro",
+    "no_buttons": "Sin botones",
+    "side_opening": "Apertura lateral",
+    "one_hand": "Se pone con una mano",
+    "elastic_waist": "Cintura elástica",
+    "seated_cut": "Corte para estar sentado",
+    "no_back_pockets": "Sin bolsillos traseros",
+    "flat_seams": "Costuras planas",
+    "wide_opening": "Abertura amplia",
+}
+
+
 class Product(TimestampMixin, Base):
     __tablename__ = "products"
     __table_args__ = (Index("ix_products_status_category", "status", "category_id"),)
@@ -53,6 +69,25 @@ class Product(TimestampMixin, Base):
     variants: Mapped[list["ProductVariant"]] = relationship(
         back_populates="product", order_by="ProductVariant.position", cascade="all, delete-orphan"
     )
+    adaptive_rows: Mapped[list["ProductAdaptive"]] = relationship(cascade="all, delete-orphan")
+
+    @property
+    def adaptive(self) -> list[str]:
+        have = {r.feature for r in self.adaptive_rows}
+        return [k for k in ADAPTIVE_FEATURES if k in have]
+
+    @adaptive.setter
+    def adaptive(self, features: list[str]) -> None:
+        self.adaptive_rows = [ProductAdaptive(feature=f) for f in dict.fromkeys(features) if f in ADAPTIVE_FEATURES]
+
+
+class ProductAdaptive(Base):
+    """Una característica de moda adaptable de una prenda (ver ADAPTIVE_FEATURES)."""
+
+    __tablename__ = "product_adaptive"
+
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), primary_key=True)
+    feature: Mapped[str] = mapped_column(String(30), primary_key=True, index=True)
 
 
 class ProductImage(Base):

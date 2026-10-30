@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
+import { adaptiveLabel } from "@/lib/adaptive";
 import type { Facet } from "@/lib/catalog";
 
 const SORTS = [
@@ -12,7 +13,7 @@ const SORTS = [
   ["discount", "Mayor descuento"],
 ] as const;
 
-type Props = { sizes: Facet[]; colors: Facet[]; brands: Facet[]; total: number };
+type Props = { sizes: Facet[]; colors: Facet[]; brands: Facet[]; adaptive: Facet[]; total: number };
 
 export function useListingParams() {
   const router = useRouter();
@@ -65,10 +66,10 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-export function Filters({ sizes, colors, brands, total }: Props) {
+export function Filters({ sizes, colors, brands, adaptive, total }: Props) {
   const { params, update, toggle, pending } = useListingParams();
   const [open, setOpen] = useState(false);
-  const active = ["sizes", "colors", "brands"].flatMap((k) => params.getAll(k).map((v) => [k, v] as const));
+  const active = ["sizes", "colors", "brands", "adaptive"].flatMap((k) => params.getAll(k).map((v) => [k, v] as const));
   const hasPrice = params.has("min_price") || params.has("max_price");
 
   function onPrice(e: React.FormEvent<HTMLFormElement>) {
@@ -90,11 +91,11 @@ export function Filters({ sizes, colors, brands, total }: Props) {
           {active.map(([k, v]) => (
             <button key={k + v} type="button" onClick={() => toggle(k, v)}
               className="flex items-center gap-1 rounded-full bg-ink px-3 py-1 text-xs font-semibold text-white">
-              {brands.find((b) => b.value === v)?.label ?? v} <X size={12} />
+              {k === "adaptive" ? adaptiveLabel(v) : brands.find((b) => b.value === v)?.label ?? v} <X size={12} />
             </button>
           ))}
           <button type="button" className="text-xs font-semibold text-muted underline"
-            onClick={() => update((p) => ["sizes", "colors", "brands", "min_price", "max_price"].forEach((k) => p.delete(k)))}>
+            onClick={() => update((p) => ["sizes", "colors", "brands", "adaptive", "min_price", "max_price"].forEach((k) => p.delete(k)))}>
             Limpiar filtros
           </button>
         </div>
@@ -127,6 +128,22 @@ export function Filters({ sizes, colors, brands, total }: Props) {
                   <span className="size-4 rounded-full ring-1 ring-black/15"
                     style={{ background: c.value === "Multicolor" ? "conic-gradient(#d6246e,#f2b705,#3f7d4e,#2f4a7a,#d6246e)" : c.hex ?? "" }} />
                   {c.label} <span className="text-muted">({c.count})</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </Group>
+      )}
+
+      {adaptive.length > 0 && (
+        <Group title="Moda adaptable">
+          <ul className="space-y-2">
+            {adaptive.map((a) => (
+              <li key={a.value}>
+                <label className="flex cursor-pointer items-center gap-3 text-sm">
+                  <input type="checkbox" checked={params.getAll("adaptive").includes(a.value)}
+                    onChange={() => toggle("adaptive", a.value)} className="size-4 accent-fucsia" />
+                  {a.label} <span className="text-muted">({a.count})</span>
                 </label>
               </li>
             ))}

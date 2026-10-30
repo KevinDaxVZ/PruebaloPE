@@ -75,6 +75,7 @@ class ProductCard(BaseModel):
     colors: list[str]  # hex
     template: GarmentTemplate | None = None  # None: no se puede probar en el avatar
     sizes: list[CardSize] = []
+    adaptive: list[str] = []  # moda adaptable (claves de ADAPTIVE_FEATURES)
 
     @computed_field
     @property
@@ -106,6 +107,7 @@ class ProductDetail(BaseModel):
     images: list[ImageOut]
     variants: list[VariantOut]
     style: ProductStyle | None = None
+    adaptive: list[str] = []
 
     @computed_field
     @property
@@ -130,6 +132,7 @@ class ProductPage(BaseModel):
     sizes: list[Facet]
     colors: list[Facet]
     brands: list[Facet]
+    adaptive: list[Facet] = []
     price_min: Decimal | None
     price_max: Decimal | None
 

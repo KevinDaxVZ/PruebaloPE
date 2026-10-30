@@ -54,6 +54,11 @@ export async function Header() {
             </li>
           ))}
           <li>
+            <Link href="/moda-adaptable" className="block whitespace-nowrap py-3 hover:text-fucsia">
+              Moda adaptable
+            </Link>
+          </li>
+          <li>
             <Link href="/socios" className="block whitespace-nowrap py-3 text-muted hover:text-fucsia">
               Vende con nosotros
             </Link>

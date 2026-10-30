@@ -45,6 +45,21 @@ STYLES = {
     "px5660012": {"sleeves": "straps", "neckline": "v", "fabric": "satin", "slit": True},  # satén con abertura
 }
 
+# Moda adaptable de prueba (ver ADAPTIVE_FEATURES): unas cuantas prendas para que el filtro y la insignia se vean.
+# Son datos de demostración, como el resto del catálogo; en producción los marca la socia al subir la prenda.
+ADAPTIVE = {
+    "px2585321": ["magnetic", "one_hand"],  # camisa clásica blanca
+    "px2359612": ["magnetic", "one_hand"],  # casaca clásica celeste
+    "px1236732": ["no_buttons", "flat_seams"],  # polera deportiva
+    "px1278404": ["no_buttons", "flat_seams"],  # polo pima blanco
+    "px2394718": ["elastic_waist", "seated_cut", "no_back_pockets"],  # pantalón chino beige
+    "px2354910": ["elastic_waist", "seated_cut", "no_back_pockets"],  # pantalón chino negro
+    "px2354907": ["elastic_waist", "side_opening"],  # pantalón recto gris
+    "px3212283": ["no_buttons", "side_opening"],  # vestido de verano blanco
+    "px958805": ["velcro", "wide_opening"],  # zapatillas deportivas azules
+    "calzado-zapatillas-22": ["wide_opening"],  # zapatillas running blancas
+}
+
 # Socio simulado: una dueña de tienda de ropa con todo el catálogo de prueba
 PARTNER = {"business_name": "Tienda Demo", "slug": "tienda-demo", "contact": "Dueña de prueba",
            "email": "socia@tiendademo.pe", "ruc": "20612345671", "commission_rate": Decimal("15")}
@@ -297,9 +312,11 @@ async def seed_demo() -> None:
             existing = await db.scalar(select(Product).where(Product.slug == slug))
             if existing:
                 products_by_key[key] = existing
-                await db.refresh(existing, ["images"])
+                await db.refresh(existing, ["images", "adaptive_rows"])
                 if existing.style is None and key in STYLES:
                     existing.style = STYLES[key]
+                if not existing.adaptive_rows and key in ADAPTIVE:
+                    existing.adaptive = ADAPTIVE[key]
                 continue
 
             price, compare = price_for(kind, key)
@@ -310,6 +327,7 @@ async def seed_demo() -> None:
                 description=KINDS[kind][7], material=KINDS[kind][6], price=price, compare_at_price=compare,
                 status=ProductStatus.approved, style=STYLES.get(key),
             )
+            product.adaptive = ADAPTIVE.get(key, [])
             # Las fotos de Pixabay (más limpias) quedan como "Novedades"; las de Wikimedia, más antiguas
             older = timedelta() if item["license"].startswith("Pixabay") else timedelta(days=60)
             age = timedelta(hours=i * 7) + older

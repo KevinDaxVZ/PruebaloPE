@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Check, Shirt } from "lucide-react";
-import { describeFit, evaluateFit, garmentKind, recommendSize, type FitResult } from "@/lib/avatar/fit";
+import { describeFit, evaluateFit, garmentKind, prefNote, recommendSize, type FitResult } from "@/lib/avatar/fit";
 import { SpeakButton, spokenPrice } from "@/components/speak-button";
 import { useSession } from "@/components/auth/session-provider";
 import { activeProfileId, loadProfiles, type Profile } from "@/lib/avatar/store";
@@ -45,12 +45,12 @@ export function BuyBox({ slug, variants, template, item }: {
     return () => { alive = false; };
   }, [loading, user]);
   const forProfile = profiles.find((p) => p.id === profileId) ?? null;
-  const advice = useMemo((): { size: string; fit: FitResult } | null => {
+  const advice = useMemo((): { size: string; fit: FitResult; note: string | null } | null => {
     const kind = garmentKind(template);
     if (!forProfile || !kind) return null;
     const rec = recommendSize(forProfile.body, kind, variants);
     const v = variants.find((x) => x.size === rec);
-    return rec && v ? { size: rec, fit: evaluateFit(forProfile.body, kind, v.measurements) } : null;
+    return rec && v ? { size: rec, fit: evaluateFit(forProfile.body, kind, v.measurements), note: prefNote(forProfile.body, kind) } : null;
   }, [forProfile, template, variants]);
 
   return (
@@ -93,7 +93,7 @@ export function BuyBox({ slug, variants, template, item }: {
             {profiles.length > 1 && forProfile.name !== "Yo"
               ? <>Para el avatar de {forProfile.name}, la talla es</>
               : <>Según tu avatar, tu talla es</>}{" "}
-            <b>{advice.size}</b> ({advice.fit.label.toLowerCase()}).{" "}
+            <b>{advice.size}</b> ({advice.fit.label.toLowerCase()}{advice.note && `, ${advice.note}`}).{" "}
             {!sizes.some((v) => v.size === advice.size && v.stock > 0)
               ? <span className="font-semibold">Esa talla está agotada en este color.</span>
               : size !== advice.size && (
@@ -103,7 +103,7 @@ export function BuyBox({ slug, variants, template, item }: {
         )}
         <div className="mt-2">
           <SpeakButton text={`${item.name}. ${spokenPrice(item.price)}.${advice
-            ? ` Según tu avatar, tu talla es ${advice.size}. ${describeFit(advice.fit)}`
+            ? ` Según tu avatar, tu talla es ${advice.size}${advice.note ? `, ${advice.note}` : ""}. ${describeFit(advice.fit)}`
             : " Crea tu avatar en el probador para saber qué talla pedir."}`} />
         </div>
         <p className="mt-2 h-5 text-sm text-muted">

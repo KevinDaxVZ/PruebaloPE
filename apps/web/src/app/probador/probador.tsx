@@ -18,9 +18,9 @@ import { addToCloset, removeFromCloset, useCloset, type ClosetItem } from "@/lib
 import { SITE } from "@/lib/site";
 import {
   DEFAULT_HEIGHT, defaultBody, estimateBody, HAIR_COLORS, MEASURE_LIMITS, SKIN_TONES, withHeight,
-  type Body, type Build, type HairStyle, type Sex,
+  type FitPref, type Body, type Build, type HairStyle, type Sex,
 } from "@/lib/avatar/body";
-import { describeFit, evaluateFit, garmentKind, recommendSize, sleeveFor, SLOT, type Fit, type GarmentKind } from "@/lib/avatar/fit";
+import { describeFit, evaluateFit, garmentKind, prefNote, recommendSize, sleeveFor, SLOT, type Fit, type GarmentKind } from "@/lib/avatar/fit";
 import { SpeakButton } from "@/components/speak-button";
 import { seatedTips } from "@/lib/adaptive";
 import {
@@ -87,6 +87,10 @@ function addWornToCart(w: Worn, replace = false): boolean {
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "frente", label: "Frente" }, { id: "perfil", label: "Perfil" }, { id: "espalda", label: "Espalda" },
+];
+
+const FIT_PREFS: { key: FitPref; label: string }[] = [
+  { key: "ajustado", label: "Ajustada" }, { key: "regular", label: "Regular" }, { key: "holgado", label: "Holgada" },
 ];
 
 const MEASURES: { key: keyof typeof MEASURE_LIMITS; label: string; hint: string }[] = [
@@ -644,6 +648,20 @@ export function Probador() {
               </button>
             </fieldset>
 
+            <fieldset>
+              <legend className="text-sm font-bold">¿Cómo te gusta que te quede la ropa?</legend>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {FIT_PREFS.map((f) => (
+                  <button key={f.key} type="button" aria-pressed={(body.fit_pref ?? "regular") === f.key}
+                    onClick={() => update({ fit_pref: f.key })}
+                    className={`rounded-xl py-2.5 text-sm font-semibold ring-1 ${(body.fit_pref ?? "regular") === f.key ? "bg-ink text-white ring-ink" : "ring-line hover:ring-ink"}`}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted">Con esto elegimos tu talla recomendada. No cambia tus medidas.</p>
+            </fieldset>
+
             <details className="rounded-2xl bg-surface p-4 ring-1 ring-line" open>
               <summary className="cursor-pointer font-bold">Medidas exactas (cm)</summary>
               <p className="mt-1 text-xs text-muted">Con una cinta métrica, sin apretar. Son las que usamos para recomendarte la talla.</p>
@@ -762,6 +780,7 @@ export function Probador() {
               const current = sizes.find((v) => v.size === w.item.size) ?? sizes[0];
               const fit = evaluateFit(body, w.kind, current?.measurements ?? {});
               const rec = recommendSize(body, w.kind, sizes);
+              const note = prefNote(body, w.kind);
               const img = w.product.images[0];
               const tips = body.seated ? seatedTips(w.kind, w.product.adaptive ?? [], fit.details.find((d) => d.part === "Largo")?.ease ?? null) : [];
               return (
@@ -797,6 +816,7 @@ export function Probador() {
                       {rec && (
                         <span className="text-muted">
                           Tu talla recomendada: <b className="text-ink">{rec}</b>{sizeStock(w, rec) === 0 && " (agotada)"}
+                          {note && `, ${note}`}
                         </span>
                       )}
                     </div>
@@ -809,7 +829,7 @@ export function Probador() {
                     <BagButton w={w} />
                     <div className="mt-2">
                       <SpeakButton label="Escuchar cómo te queda"
-                        text={`${w.product.name}, talla ${current?.size ?? ""}. ${describeFit(fit)}${rec ? ` Tu talla recomendada es ${rec}.` : ""}${tips.length ? ` En la silla: ${tips.join(" ")}` : ""}`} />
+                        text={`${w.product.name}, talla ${current?.size ?? ""}. ${describeFit(fit)}${rec ? ` Tu talla recomendada es ${rec}${note ? `, ${note}` : ""}.` : ""}${tips.length ? ` En la silla: ${tips.join(" ")}` : ""}`} />
                     </div>
                     {tips.length > 0 && (
                       <div className="mt-3 rounded-xl bg-paper p-3 text-xs">

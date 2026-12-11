@@ -38,7 +38,7 @@ function write(key: string, value: unknown) {
 
 /** Avatares guardados antes de que existiera una medida nueva (abdomen): se completa con una estimación. */
 function withDefaults(b: Body): Body {
-  return { ...b, weight: b.weight ?? null, seated: b.seated ?? false, belly: b.belly ?? Math.round(b.waist * 1.03 * 10) / 10 };
+  return { ...b, weight: b.weight ?? null, seated: b.seated ?? false, fit_pref: b.fit_pref ?? "regular", belly: b.belly ?? Math.round(b.waist * 1.03 * 10) / 10 };
 }
 
 // ---------------------------------------------------------------------------------------------

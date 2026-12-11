@@ -148,3 +148,12 @@
   atrás, basta que sube ~5 cm, bolsillos traseros, largo en el regazo, falda que sube, qué la hace fácil de poner)
   y la voz lo lee.
 - Conocido (ya pasaba de pie): las zapatillas dan un aviso de THREE "radius is NaN" en consola; se ven bien.
+
+## Preferencia de calce (2026-12-10)
+- `Avatar.fit_pref` (migración 7c1e4b9a2d53) y `Body.fit_pref`: "ajustado" | "regular" | "holgado", regular por defecto.
+  En Mi cuerpo: "¿Cómo te gusta que te quede la ropa?". Se guarda con el perfil (cuenta o navegador).
+- `lib/avatar/fit.ts`: `recommendSize` mueve la holgura ideal según la preferencia (−0,5 / 0 / +0,75 tolerancias);
+  nunca recomienda una talla que no entra. Con preferencia ajustada, "Ajustado" deja de ser aviso. No aplica a
+  zapatillas ni gorras. `prefNote` da el motivo ("porque te gusta la ropa holgada") para el probador, la ficha y la voz.
+- Sale de la RSL del curso (Dik et al., 2023: la holgura preferida varía entre personas). Es el RF25 del informe final.
+  Pendientes de la misma revisión: guía ilustrada para medirse (RF26) e indicar qué tan segura es la talla (RF27).

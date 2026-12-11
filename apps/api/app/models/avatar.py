@@ -39,6 +39,8 @@ class Avatar(TimestampMixin, Base):
     hair_style: Mapped[str] = mapped_column(String(12))
     # Usa silla de ruedas: el probador lo muestra sentado y da consejos para la ropa al estar sentado
     seated: Mapped[bool] = mapped_column(Boolean, server_default=false(), default=False)
+    # Cómo le gusta la ropa (ajustado, regular, holgado): el probador la usa para recomendar la talla
+    fit_pref: Mapped[str] = mapped_column(String(8), server_default="regular", default="regular")
     # Recorte del rostro (dato biométrico): archivo privado, solo con consentimiento explícito
     face_file: Mapped[str | None] = mapped_column(String(120))
     face_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

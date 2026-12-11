@@ -1,5 +1,5 @@
 // Calce de una prenda sobre el cuerpo: compara las medidas de la talla con las del avatar.
-import type { Body } from "./body";
+import type { Body, FitPref } from "./body";
 
 export type GarmentKind = "top" | "jacket" | "dress" | "pants" | "shorts" | "skirt" | "cap" | "shoes";
 export type Sleeve = "none" | "short" | "long";
@@ -67,16 +67,29 @@ const RULES: Record<Exclude<GarmentKind, "cap">, Check[]> = {
   shoes: [C("Largo del pie", ["largo_pie"], "foot", 0.8, 0.7)],
 };
 
+// Preferencia de calce (estudios de recomendación de talla: la misma medida no pide la misma talla a todos).
+// Mueve la holgura ideal, en tolerancias: ajustado → borde inferior de "justo"; holgado → dentro de "holgado".
+const PREF_SHIFT: Record<FitPref, number> = { ajustado: -0.5, regular: 0, holgado: 0.75 };
+const prefOf = (body: Body, kind: GarmentKind): FitPref =>
+  (kind === "shoes" || kind === "cap" ? "regular" : body.fit_pref ?? "regular");
+
+/** Por qué la talla recomendada no es la "regular": se muestra junto a la talla. Null si no aplica. */
+export function prefNote(body: Body, kind: GarmentKind): string | null {
+  const p = prefOf(body, kind);
+  return p === "regular" ? null : `porque te gusta la ropa ${p === "ajustado" ? "ajustada" : "holgada"}`;
+}
+
 export type FitDetail = { part: string; label: string; tone: Fit["tone"]; ease: number | null };
 export type FitResult = Fit & { details: FitDetail[] };
 
 const RANK = { ok: 0, warn: 1, bad: 2 } as const;
 
-function judge(ease: number, c: Check, kind: GarmentKind): Omit<FitDetail, "part"> {
+function judge(ease: number, c: Check, kind: GarmentKind, pref: FitPref = "regular"): Omit<FitDetail, "part"> {
   const diff = ease - c.target;
   const fem = kind === "shoes"; // "zapatilla": chica / grande
   if (ease < c.minEase) return { label: fem ? "Te queda chica" : "Te queda chico", tone: "bad", ease };
-  if (diff < -c.tol / 2) return { label: "Ajustado", tone: "warn", ease };
+  // Ajustado es un aviso, salvo para quien pidió la ropa ajustada
+  if (diff < -c.tol / 2) return { label: "Ajustado", tone: pref === "ajustado" ? "ok" : "warn", ease };
   if (diff <= c.tol / 2) return { label: "Te queda justo", tone: "ok", ease };
   if (diff <= c.tol * 1.5) return { label: "Holgado", tone: "ok", ease };
   return { label: fem ? "Te queda grande" : "Muy holgado", tone: "warn", ease };
@@ -140,7 +153,7 @@ export function evaluateFit(body: Body, kind: GarmentKind, m: Record<string, num
   for (const c of RULES[kind]) {
     const g = c.garment.map((k) => m[k]).find((v) => v != null);
     if (g == null) continue;
-    details.push({ part: c.part, ...judge(g - (body[c.body] as number), c, kind) });
+    details.push({ part: c.part, ...judge(g - (body[c.body] as number), c, kind, prefOf(body, kind)) });
   }
   if (details.length === 0) return { label: "Sin medidas", tone: "warn", ease: null, details: [] };
   const worst = details.reduce((a, b) => (RANK[b.tone] > RANK[a.tone] ? b : a), details[0]);
@@ -166,6 +179,7 @@ export function recommendSize<V extends { size: string; measurements: Record<str
 ): string | null {
   if (variants.length === 0) return null;
   if (kind === "cap") return variants[0].size;
+  const shift = PREF_SHIFT[prefOf(body, kind)];
   let best: { size: string; score: number } | null = null;
   for (const v of variants) {
     let score = 0, n = 0;
@@ -174,7 +188,7 @@ export function recommendSize<V extends { size: string; measurements: Record<str
       if (g == null) continue;
       const ease = g - (body[c.body] as number);
       // Penaliza fuerte las tallas que no entran; si entran, la distancia a la holgura ideal (en tolerancias)
-      score += c.weight * (ease < c.minEase ? 100 + (c.minEase - ease) * 10 : Math.abs(ease - c.target) / c.tol);
+      score += c.weight * (ease < c.minEase ? 100 + (c.minEase - ease) * 10 : Math.abs(ease - c.target - shift * c.tol) / c.tol);
       n++;
     }
     if (!n) continue;

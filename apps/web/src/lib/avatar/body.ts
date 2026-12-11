@@ -3,6 +3,8 @@
 export type Sex = "female" | "male";
 export type HairStyle = "short" | "long" | "bun" | "none";
 export type Build = "delgada" | "media" | "robusta";
+/** Cómo le gusta que le quede la ropa: mueve la talla recomendada, no las medidas. */
+export type FitPref = "ajustado" | "regular" | "holgado";
 
 export type Body = {
   sex: Sex;
@@ -20,6 +22,7 @@ export type Body = {
   hair_color: string;
   hair_style: HairStyle;
   seated?: boolean; // usa silla de ruedas: el probador lo muestra sentado
+  fit_pref?: FitPref; // preferencia de calce para la talla recomendada
 };
 
 export const SKIN_TONES = ["#f3d2bd", "#e8b996", "#d9a07a", "#c68863", "#a86b48", "#8a5236", "#6b3f29", "#4a2c1d"];
@@ -75,6 +78,7 @@ export function estimateBody(sex: Sex, height: number, weight: number | null, bu
     hair_color: look?.hair_color ?? HAIR_COLORS[1],
     hair_style: look?.hair_style ?? (sex === "female" ? "long" : "short"),
     seated: look?.seated ?? false,
+    fit_pref: look?.fit_pref ?? "regular",
   };
 }
 
